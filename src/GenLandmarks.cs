@@ -38,11 +38,12 @@ public static partial class Gen
 
     /// Scan for a spot satisfying `ok`, keeping distance from other landmarks
     /// via the reserve flags they all set.
-    private static (int x, int y) LandmarkSpot(World w, Rng rng, Func<int, int, bool> ok, int tries = 5000)
+    private static (int x, int y) LandmarkSpot(World w, Rng rng, Func<int, int, bool> ok, int fit = 0, int tries = 5000)
     {
         for (int k = 0; k < tries; k++)
         {
             int x = rng.Range(60, W - 60), y = rng.Range(60, H - 60);
+            if (fit > 0 && !FitsRegion(x, y, fit)) continue;
             if (!w.IsReserved(x, y) && ok(x, y)) return (x, y);
         }
         return (-1, -1);
@@ -52,7 +53,7 @@ public static partial class Gen
     /// diagonal, moss-grown, with a camp of awestruck pilgrims at its feet.
     private static bool Colossus(World w, Rng rng)
     {
-        var (cx, cy) = LandmarkSpot(w, rng, (x, y) => LandClear(w, x, y, 14) && !w.IsWater(x, y));
+        var (cx, cy) = LandmarkSpot(w, rng, (x, y) => LandClear(w, x, y, 14) && !w.IsWater(x, y), fit: 20);
         if (cx < 0) return false;
         int dx = rng.Chance(0.5f) ? 1 : -1;
         // three pieces: legs (12 long), torso (10x6), head (5x5), slightly offset
@@ -154,7 +155,7 @@ public static partial class Gen
                 for (int dx = -12; dx <= 12; dx += 4)
                     if (World.In(x + dx, y + dy) && w.Ter(x + dx, y + dy) == T.Shallows) sh++;
             return sh >= 40;
-        });
+        }, fit: 16);
         if (cx < 0) return false;
         for (int y = cy - 15; y <= cy + 15; y++)
             for (int x = cx - 15; x <= cx + 15; x++)
@@ -188,7 +189,7 @@ public static partial class Gen
         {
             byte t = w.Ter(x, y);
             return (t == T.Forest || t == T.DenseForest || t == T.Grass || t == T.Meadow) && LandClear(w, x, y, 13);
-        });
+        }, fit: 14);
         if (cx < 0) return false;
         for (int y = cy - 12; y <= cy + 12; y++)
             for (int x = cx - 12; x <= cx + 12; x++)
@@ -215,7 +216,7 @@ public static partial class Gen
     /// island at its eye.
     private static bool CraterLake(World w, Rng rng)
     {
-        var (cx, cy) = LandmarkSpot(w, rng, (x, y) => LandClear(w, x, y, 20));
+        var (cx, cy) = LandmarkSpot(w, rng, (x, y) => LandClear(w, x, y, 20), fit: 22);
         if (cx < 0) return false;
         const int R = 16;
         for (int y = cy - R - 3; y <= cy + R + 3; y++)
@@ -254,7 +255,7 @@ public static partial class Gen
                     if (tt == T.Beach || tt == T.GravelShore || tt == T.Shallows) beach++;
                 }
             return beach >= 60 && !w.IsReserved(x, y);
-        });
+        }, fit: 15);
         if (cx < 0) return false;
         for (int k = 0; k < 5; k++)
         {
@@ -286,7 +287,7 @@ public static partial class Gen
         {
             byte t = w.Ter(x, y);
             return (t == T.Grass || t == T.Meadow || t == T.Shrubland || t == T.Savanna || t == T.Tundra) && LandClear(w, x, y, 17);
-        });
+        }, fit: 20);
         if (cx < 0) return false;
         const float R = 13f;
         for (int k = 0; k < 18; k++)
@@ -322,7 +323,7 @@ public static partial class Gen
     /// around its base.
     private static bool ObsidianSpire(World w, Rng rng)
     {
-        var (cx, cy) = LandmarkSpot(w, rng, (x, y) => LandClear(w, x, y, 11) && !w.IsWater(x, y));
+        var (cx, cy) = LandmarkSpot(w, rng, (x, y) => LandClear(w, x, y, 11) && !w.IsWater(x, y), fit: 13);
         if (cx < 0) return false;
         for (int y = cy - 9; y <= cy + 9; y++)
             for (int x = cx - 9; x <= cx + 9; x++)
@@ -352,7 +353,7 @@ public static partial class Gen
         {
             byte t = w.Ter(x, y);
             return (t == T.Grass || t == T.Meadow || t == T.Forest) && LandClear(w, x, y, 15);
-        });
+        }, fit: 16);
         if (cx < 0) return false;
         const int MZ = 25; // odd
         var open = new bool[MZ * MZ];

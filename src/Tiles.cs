@@ -245,6 +245,7 @@ public static class F
     public static readonly ushort WallAdobe = Reg("adobe wall", "█", "#c08c50", big: true);
     public static readonly ushort Totem     = Reg("carved totem", "‡", "#d8cf9a", big: true);
     public static readonly ushort Hedge     = Reg("ancient hedge", "█", "#3f7a2a", big: true);
+    public static readonly ushort RockWall  = Reg("sheer rock", "█", "#4e525c", big: true);
 
     // Unique flora species get their looks assigned at generation time; these
     // eight slots are re-skinned per world via the legend the API serves.

@@ -145,9 +145,17 @@ public static partial class Gen
 
     // ------------------------------------------------------------ helpers
 
+    /// Discrete sites (camps, towns, ruins) must sit wholly inside one
+    /// 128x128 region; only linear things (roads, trails, rivers, rifts,
+    /// cave tunnels) may cross region borders.
+    private static bool FitsRegion(int cx, int cy, int r)
+        => (cx - r) / World.RegionSize == (cx + r) / World.RegionSize
+        && (cy - r) / World.RegionSize == (cy + r) / World.RegionSize;
+
     private static bool LandClear(World w, int x, int y, int r)
     {
         if (!World.In(x - r, y - r) || !World.In(x + r, y + r)) return false;
+        if (!FitsRegion(x, y, r)) return false;
         for (int dy = -r; dy <= r; dy++)
             for (int dx = -r; dx <= r; dx++)
                 if (w.IsWater(x + dx, y + dy) || w.IsStructure(x + dx, y + dy) || w.IsReserved(x + dx, y + dy)) return false;
@@ -243,6 +251,7 @@ public static partial class Gen
 
     private static bool CaveEntrance(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 4)) return false;
         byte t = w.Ter(x, y);
         bool hilly = t == T.Hills || t == T.Mountain || t == T.Scree || t == T.Alpine || t == T.Badlands;
         if (!hilly || w.IsReserved(x, y) || w.IsStructure(x, y)) return false;
@@ -282,6 +291,7 @@ public static partial class Gen
 
     private static bool Mine(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 4)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Hills && t != T.Mountain && t != T.Scree && t != T.Badlands) return false;
         if (w.IsReserved(x, y)) return false;
@@ -566,6 +576,7 @@ public static partial class Gen
 
     private static bool WolfDen(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 4)) return false;
         byte t = w.Ter(x, y);
         if (t == T.Sand || w.IsWater(x, y) || w.IsReserved(x, y)) return false;
         bool cold = w.Temp[World.Idx(x, y)] < 0.35f;
@@ -579,6 +590,7 @@ public static partial class Gen
 
     private static bool SpiderNest(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 5)) return false;
         byte t = w.Ter(x, y);
         if (t != T.DenseForest && t != T.Forest && t != T.Jungle && t != T.MushSoil) return false;
         if (w.IsReserved(x, y)) return false;
@@ -592,6 +604,7 @@ public static partial class Gen
 
     private static bool DragonLair(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 7)) return false;
         byte t = w.Ter(x, y);
         bool volcanic = t == T.Ash || t == T.LavaRock || t == T.Scorched;
         bool mountain = t == T.Mountain || t == T.Scree || t == T.Hills;
@@ -614,6 +627,7 @@ public static partial class Gen
 
     private static bool Oasis(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 6)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Sand && t != T.RockyDesert) return false;
         if (w.IsReserved(x, y)) return false;
@@ -836,6 +850,7 @@ public static partial class Gen
     /// swampy regions must be fillable too.
     private static bool SwampRuin(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 6)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Swamp && t != T.Marsh && t != T.MushSoil) return false;
         if (w.IsReserved(x, y) || w.IsWater(x, y)) return false;
@@ -857,6 +872,7 @@ public static partial class Gen
 
     private static bool MarshLights(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 5)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Swamp && t != T.Marsh) return false;
         if (w.IsReserved(x, y)) return false;
@@ -887,6 +903,7 @@ public static partial class Gen
 
     private static bool HotSpring(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 5)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Tundra && t != T.Snow && t != T.Taiga && t != T.Hills && t != T.Mountain && t != T.Scree) return false;
         if (w.IsReserved(x, y)) return false;
@@ -952,6 +969,7 @@ public static partial class Gen
 
     private static bool DesertRuin(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 6)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Sand && t != T.RockyDesert && t != T.Badlands) return false;
         if (w.IsReserved(x, y)) return false;
@@ -1145,6 +1163,7 @@ public static partial class Gen
 
     private static bool HarpyRoost(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 5)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Mountain && t != T.Scree && t != T.Hills && t != T.Alpine) return false;
         if (w.IsReserved(x, y)) return false;
@@ -1159,6 +1178,7 @@ public static partial class Gen
 
     private static bool WyvernEyrie(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 5)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Mountain && t != T.Alpine && t != T.Snow) return false;
         if (w.IsReserved(x, y)) return false;
@@ -1173,6 +1193,7 @@ public static partial class Gen
 
     private static bool BasiliskRidge(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 6)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Badlands && t != T.RockyDesert && t != T.Scree && t != T.Hills) return false;
         if (w.IsReserved(x, y)) return false;
@@ -1253,6 +1274,7 @@ public static partial class Gen
 
     private static bool PetrifiedForest(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 7)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Badlands && t != T.RockyDesert && t != T.Tundra && t != T.Ash && t != T.Scorched) return false;
         if (w.IsReserved(x, y)) return false;
@@ -1340,6 +1362,7 @@ public static partial class Gen
 
     private static bool LoggingCamp(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 5)) return false;
         byte t = w.Ter(x, y);
         if (t != T.Forest && t != T.DenseForest && t != T.Taiga) return false;
         if (w.IsReserved(x, y)) return false;
@@ -1429,6 +1452,7 @@ public static partial class Gen
 
     private static bool Watermill(World w, Rng rng, int x, int y)
     {
+        if (!FitsRegion(x, y, 5)) return false;
         // needs a river within reach
         int rx = -1, ry = -1;
         for (int dy = -5; dy <= 5 && rx < 0; dy++)

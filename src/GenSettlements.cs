@@ -58,7 +58,7 @@ public static partial class Gen
         foreach (var (x, y, _) in sites)
         {
             if (placed >= count) break;
-            if (w.IsReserved(x, y)) continue;
+            if (w.IsReserved(x, y) || !FitsRegion(x, y, reserve)) continue;
             bool clear = true;
             foreach (var s in Settlements)
                 if (Math.Abs(s.X - x) + Math.Abs(s.Y - y) < minDist) { clear = false; break; }
@@ -375,7 +375,7 @@ public static partial class Gen
         {
             var (cx, cy) = FindSpot(w, rng, 6000, (x, y) =>
             {
-                if (!IsPlainLand(w, x, y) || w.IsReserved(x, y)) return false;
+                if (!IsPlainLand(w, x, y) || w.IsReserved(x, y) || !FitsRegion(x, y, 9)) return false;
                 if (w.Temp[World.Idx(x, y)] < 0.2f) return false;
                 int sea = 0;
                 for (int dy = -4; dy <= 4; dy++)

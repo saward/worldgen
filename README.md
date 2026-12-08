@@ -68,6 +68,19 @@ per seed) runs in stages:
     lights, deserts with buried ruins and nomad camps, tundra with hot springs.
     ~3,400 POIs per world.
 
+## Mountains & caves
+
+Rock bands (hills / mountain / snowcapped peak) are set by **quantile over
+land height**, not fixed thresholds — every seed gets real ranges. A late pass
+fills the range cores with **sheer rock**: visibly built-up, impassable walls,
+leaving river canyons, cairn-marked goat-trails and valley fringes as the ways
+through. And tunnels: **12 cave systems** per world, carved as winding
+spine-and-branch networks with chambers, underground lakes, bats and the odd
+goblin or spider squatting the mid-dark. Each system's deep end holds a
+discovery — natural (crystal court, glowing fungal garden, boiling pool,
+unfathomed shaft) or lost (a dwarven last-forge, a tomb opened from inside, a
+sealed vault, an explorer's final camp, a buried shrine).
+
 ## Cultures
 
 Parts of the map belong to someone, and their home regions take their names:

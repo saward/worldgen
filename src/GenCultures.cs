@@ -40,7 +40,7 @@ public static partial class Gen
         for (int tries = 0; tries < 20000 && placed < count; tries++)
         {
             int cx = rng.Range(40, W - 40), cy = rng.Range(40, H - 40);
-            if (!MountainAt(w, cx, cy) || w.IsReserved(cx, cy)) continue;
+            if (!MountainAt(w, cx, cy) || w.IsReserved(cx, cy) || !FitsRegion(cx, cy, 16)) continue;
             int mnt = 0, tot = 0;
             for (int dy = -8; dy <= 8; dy += 2)
                 for (int dx = -8; dx <= 8; dx += 2)
@@ -120,7 +120,7 @@ public static partial class Gen
             if (t != T.Grass && t != T.Meadow && t != T.Forest) continue;
             float tc = w.Temp[World.Idx(cx, cy)];
             if (tc < 0.42f || tc > 0.68f) continue;
-            if (!LandClear(w, cx, cy, 18)) continue;
+            if (!LandClear(w, cx, cy, 18) || !FitsRegion(cx, cy, 20)) continue;
 
             string name = Names.Elvish(rng);
             const int R = 15;
@@ -208,7 +208,7 @@ public static partial class Gen
                     byte t = w.Ter(cx + dx, cy + dy);
                     if (t == T.Forest || t == T.DenseForest) wood++;
                 }
-            if (wood < tot * 4 / 5 || w.IsReserved(cx, cy)) continue;
+            if (wood < tot * 4 / 5 || w.IsReserved(cx, cy) || !FitsRegion(cx, cy, 10)) continue;
 
             string name = Names.Elvish(rng);
             var pts = new List<(int x, int y)>();
@@ -239,7 +239,7 @@ public static partial class Gen
                 var (vx, vy) = FindRing(w, rng, from.x, from.y, 22, 36, (ax, ay) =>
                 {
                     byte t = w.Ter(ax, ay);
-                    return (t == T.Forest || t == T.DenseForest) && !w.IsReserved(ax, ay);
+                    return (t == T.Forest || t == T.DenseForest) && !w.IsReserved(ax, ay) && FitsRegion(ax, ay, 10);
                 });
                 if (vx < 0) continue;
                 Village(vx, vy, false);
@@ -275,7 +275,7 @@ public static partial class Gen
             int cx = rng.Range(40, W - 40), cy = rng.Range(40, H - 40);
             byte t = w.Ter(cx, cy);
             if (t != T.Meadow && t != T.Grass) continue;
-            if (!LandClear(w, cx, cy, 11)) continue;
+            if (!LandClear(w, cx, cy, 11) || !FitsRegion(cx, cy, 13)) continue;
             bool nearWood = false;
             for (int dy = -14; dy <= 14 && !nearWood; dy += 4)
                 for (int dx = -14; dx <= 14 && !nearWood; dx += 4)
@@ -340,7 +340,7 @@ public static partial class Gen
             int cx = rng.Range(40, W - 40), cy = rng.Range(40, H - 40);
             byte t = w.Ter(cx, cy);
             if (t != T.Sand && t != T.RockyDesert && t != T.Badlands) continue;
-            if (!LandClear(w, cx, cy, 10)) continue;
+            if (!LandClear(w, cx, cy, 10) || !FitsRegion(cx, cy, 17)) continue;
             bool nearWater = false;
             int wx = 0, wy = 0;
             for (int r = 4; r <= 16 && !nearWater; r += 2)

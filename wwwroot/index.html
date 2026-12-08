@@ -237,7 +237,7 @@ function draw() {
   }
 }
 
-const MAJOR = new Set(['city','town','village','fishing village','volcano','feywood','blight','crystal','fungal','dragon lair','mountain pass','orc fort','ruined keep','ruined city','necromancer tower','monastery','ancient tower','yanel','dwarven hold','elf city','canopy village','gnome glade','lizardfolk city','landmark']);
+const MAJOR = new Set(['city','town','village','fishing village','volcano','feywood','blight','crystal','fungal','dragon lair','mountain pass','orc fort','ruined keep','ruined city','necromancer tower','monastery','ancient tower','yanel','dwarven hold','elf city','canopy village','gnome glade','lizardfolk city','landmark','cave system']);
 function markerColor(t) {
   if (t === 'ancient tower' || t === 'yanel') return '#ff9a20';
   if (t === 'landmark' || t === 'landmark detail') return '#ff70e8';
@@ -253,7 +253,7 @@ function markerColor(t) {
       t === 'windmill' || t === 'watermill' || t === 'mine') return '#c8b068';
   if (t === 'dragon lair' || t === 'volcano') return '#ff3020';
   if (t === 'feywood' || t === 'pixie ring' || t === 'druid grove') return '#50ffb0';
-  if (t === 'cave' || t === 'mine' || t === 'barrow') return '#b090ff';
+  if (t === 'cave' || t === 'mine' || t === 'barrow' || t === 'cave system' || t === 'deep discovery') return '#b090ff';
   return '#80b8ff';
 }
 

@@ -27,6 +27,8 @@ public sealed class World
     public readonly List<Poi> Pois = new();
     public readonly string[] RegionNames = new string[RegionsX * RegionsY];
     public float SeaLevel;
+    // elevation bands, set by Biomes as quantiles over land height
+    public float HillLevel, MntLevel, PeakLevel;
 
     public World(ulong seed) { Seed = seed; }
 

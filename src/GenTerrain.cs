@@ -150,6 +150,19 @@ public static partial class Gen
     public static void Biomes(World w, Noise dither, Noise patch)
     {
         float sea = w.SeaLevel;
+        // Fixed thresholds leave some seeds with no true mountains at all, so
+        // the rock bands are quantiles over land height: every world gets real
+        // ranges with hills at the skirts and snowcapped peaks at the core.
+        var land = new List<float>(120_000);
+        for (int sy = 0; sy < H; sy += 5)
+            for (int sx = 0; sx < W; sx += 5)
+            {
+                float r = w.Height[World.Idx(sx, sy)] - sea;
+                if (r > 0f) land.Add(r);
+            }
+        land.Sort();
+        float Q(float p) => land[Math.Min(land.Count - 1, (int)(land.Count * p))];
+        w.HillLevel = Q(0.90f); w.MntLevel = Q(0.935f); w.PeakLevel = Q(0.985f);
         Parallel.For(0, H, y =>
         {
             for (int x = 0; x < W; x++)
@@ -166,9 +179,9 @@ public static partial class Gen
                 if (rel < -0.16f) ter = T.DeepOcean;
                 else if (rel < -0.035f) ter = T.Ocean;
                 else if (rel < 0f) ter = T.Shallows;
-                else if (rel > 0.46f) ter = t < 0.45f ? T.Snow : T.Mountain;
-                else if (rel > 0.36f) ter = t < 0.4f ? T.Alpine : T.Mountain;
-                else if (rel > 0.30f) ter = pv > 0.15f ? T.Scree : T.Hills;
+                else if (rel > w.PeakLevel) ter = t < 0.52f ? T.Snow : T.Mountain;
+                else if (rel > w.MntLevel) ter = t < 0.40f ? T.Alpine : T.Mountain;
+                else if (rel > w.HillLevel) ter = pv > 0.15f ? T.Scree : T.Hills;
                 else if (t < 0.14f) ter = m > 0.6f ? T.Ice : T.Snow;
                 else if (t < 0.26f) ter = m > 0.52f ? T.Taiga : T.Tundra;
                 else if (t > 0.72f && m < 0.30f) ter = T.Sand;

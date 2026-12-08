@@ -37,6 +37,7 @@ public static partial class Gen
         TowerOfYanel(w, rng.Fork(), nTower); Log("tower of yanel");
         Landmarks(w, rng.Fork()); Log("landmarks");
         SpecialBiomes(w, rng.Fork(), nShape); Log("special biomes");
+        Caves(w, rng.Fork()); Log("caves");
         PlaceSettlements(w, rng.Fork()); Log("settlements");
         Cultures(w, rng.Fork()); Log("cultures");
         MountainPasses(w, rng.Fork()); Log("mountain passes");
@@ -47,6 +48,7 @@ public static partial class Gen
         UniqueFlora(w, rng.Fork()); Log("unique flora");
         Decor(w, rng.Fork(), nDensity); Log("decor");
         GuaranteeDensity(w, rng.Fork()); Log("density audit");
+        SolidRock(w); Log("solid rock");
         NameRegions(w, rng.Fork()); Log("region names");
 
         Console.WriteLine($"[gen] world {World.W}x{World.H}, seed {seed}: {w.Pois.Count} points of interest, {sw.ElapsedMilliseconds} ms total");

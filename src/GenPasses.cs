@@ -15,7 +15,7 @@ public static partial class Gen
                 int x = gx * RS + RS / 2, y = gy * RS + RS / 2;
                 byte t = w.Ter(x, y);
                 mnt[gy * GW + gx] = t == T.Mountain || t == T.Alpine || t == T.Scree || t == T.Hills
-                    || (t == T.Snow && w.Height[World.Idx(x, y)] - w.SeaLevel > 0.30f);
+                    || (t == T.Snow && w.Height[World.Idx(x, y)] - w.SeaLevel > w.MntLevel);
             }
 
         // Connected components, biggest first.
