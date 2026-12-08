@@ -237,7 +237,7 @@ function draw() {
   }
 }
 
-const MAJOR = new Set(['city','town','village','fishing village','volcano','feywood','blight','crystal','fungal','dragon lair','mountain pass','orc fort','ruined keep','ruined city','necromancer tower','monastery','ancient tower','yanel','dwarven hold','elf city','canopy village','gnome glade','lizardfolk city','landmark','cave system']);
+const MAJOR = new Set(['city','town','village','fishing village','volcano','feywood','blight','crystal','fungal','dragon lair','mountain pass','orc fort','ruined keep','ruined city','necromancer tower','monastery','ancient tower','yanel','dwarven hold','elf city','canopy village','gnome glade','lizardfolk city','landmark','cave system','buried halls','stilt village','city landmark']);
 function markerColor(t) {
   if (t === 'ancient tower' || t === 'yanel') return '#ff9a20';
   if (t === 'landmark' || t === 'landmark detail') return '#ff70e8';
@@ -253,7 +253,15 @@ function markerColor(t) {
       t === 'windmill' || t === 'watermill' || t === 'mine') return '#c8b068';
   if (t === 'dragon lair' || t === 'volcano') return '#ff3020';
   if (t === 'feywood' || t === 'pixie ring' || t === 'druid grove') return '#50ffb0';
-  if (t === 'cave' || t === 'mine' || t === 'barrow' || t === 'cave system' || t === 'deep discovery') return '#b090ff';
+  if (t === 'cave' || t === 'mine' || t === 'barrow' || t === 'cave system' || t === 'deep discovery' ||
+      t === 'buried halls' || t === 'ice cave') return '#b090ff';
+  if (t === 'waterfall' || t === 'ford' || t === 'ferry crossing' || t === 'heron rookery') return '#58c8e8';
+  if (t === 'smuggler cove' || t === 'reef' || t === 'sea stacks' || t === 'tidal flats') return '#4898d8';
+  if (t === 'ley stone' || t === 'rain circle' || t === 'mirage' || t === 'singing stones' ||
+      t === 'warm hill' || t === 'aurora stones') return '#e890ff';
+  if (t === 'stilt village' || t === 'salt works' || t === 'qanat' ||
+      t === 'whalebone camp' || t === 'bothy') return '#d0c080';
+  if (t === 'city landmark') return '#ffd040';
   return '#80b8ff';
 }
 

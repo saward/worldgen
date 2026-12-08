@@ -11,6 +11,7 @@ public static partial class Gen
     public static void PlaceSettlements(World w, Rng rng)
     {
         Settlements.Clear();
+        ResetCityLandmarkPool(rng.Fork());
         var sites = ScoreSites(w);
 
         PlaceOfKind(w, rng, sites, "city", 4, 300, 26);
@@ -68,7 +69,7 @@ public static partial class Gen
             var gates = new List<(int, int)>();
             switch (kind)
             {
-                case "city": DrawCity(w, rng, x, y, gates); break;
+                case "city": DrawCity(w, rng, x, y, gates, name); break;
                 case "town": DrawTown(w, rng, x, y, gates); break;
                 default: DrawVillage(w, rng, x, y, gates); break;
             }
@@ -130,7 +131,7 @@ public static partial class Gen
 
     // ---------------------------------------------------------------- city
 
-    private static void DrawCity(World w, Rng rng, int cx, int cy, List<(int, int)> gates)
+    private static void DrawCity(World w, Rng rng, int cx, int cy, List<(int, int)> gates, string name)
     {
         int rw = 23 + rng.Next(5), rh = 23 + rng.Next(5);
         int x0 = cx - rw, y0 = cy - rh, x1 = cx + rw, y1 = cy + rh;
@@ -198,6 +199,9 @@ public static partial class Gen
             w.SetFeat(bx + 2, by + 2, F.Anvil);
             w.SetFeat(bx + 4, by + 2, F.Forge);
         });
+
+        // The city's one-of-a-kind building goes in while the ground is open.
+        TryCityLandmark(w, rng, name, x0, y0, x1, y1);
 
         // Row housing along the streets.
         int tries = 170, houses = 0;

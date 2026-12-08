@@ -94,7 +94,7 @@ public static partial class Gen
     }
 
     /// The guarantee: audit all 400 regions; land regions get topped up to 2+
-    /// POIs, ocean regions to 1+ (wrecks, islets, leviathans).
+    /// POIs, ocean regions to 1+ (wrecks, sightings, rich waters).
     public static void GuaranteeDensity(World w, Rng rng)
     {
         var counts = new int[World.RegionsX * World.RegionsY];
@@ -114,7 +114,7 @@ public static partial class Gen
             FallenStar, PetrifiedForest, OreVein, Quarry, LoggingCamp, Apiary,
             HerbPatch, Windmill, MercCamp, MiniRuinPoi,
         };
-        var seaFillers = new PoiDrawer[] { Shipwreck, Islet, Leviathan, FishShoal };
+        var seaFillers = new PoiDrawer[] { Shipwreck, Leviathan, FishShoal };
 
         for (int ry = 0; ry < World.RegionsY; ry++)
             for (int rx = 0; rx < World.RegionsX; rx++)
@@ -674,31 +674,6 @@ public static partial class Gen
         return true;
     }
 
-    private static bool Islet(World w, Rng rng, int x, int y)
-    {
-        byte t = w.Ter(x, y);
-        if (t != T.Ocean && t != T.DeepOcean) return false;
-        int r = 2 + rng.Next(3);
-        for (int dy = -r; dy <= r; dy++)
-            for (int dx = -r; dx <= r; dx++)
-            {
-                if (!World.In(x + dx, y + dy) || dx * dx + dy * dy > r * r) continue;
-                bool edge = dx * dx + dy * dy > (r - 1) * (r - 1);
-                w.SetTer(x + dx, y + dy, edge ? T.Beach : T.Grass);
-                w.Unflag(x + dx, y + dy, 1);
-            }
-        if (rng.Chance(0.7f)) w.SetFeat(x, y, F.Palm);
-        switch (rng.Next(4))
-        {
-            case 0: w.SetFeat(x + 1, y, F.Treasure); break;
-            case 1: w.SetFeat(x - 1, y, F.Skeleton); w.SetFeat(x + 1, y, F.Tent); break;
-            case 2: w.SetFeat(x + 1, y, F.StandingStone); break;
-            default: w.SetFeat(x - 1, y, F.Crab); break;
-        }
-        w.Reserve(x, y, r + 2);
-        w.AddPoi("islet", $"{Names.Adjective(rng)} Islet", x, y, "A speck of land the charts forgot.");
-        return true;
-    }
 
     private static bool Leviathan(World w, Rng rng, int x, int y)
     {

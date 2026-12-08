@@ -154,15 +154,23 @@ public static partial class Gen
         // the rock bands are quantiles over land height: every world gets real
         // ranges with hills at the skirts and snowcapped peaks at the core.
         var land = new List<float>(120_000);
+        var lowMoist = new List<float>(60_000);
         for (int sy = 0; sy < H; sy += 5)
             for (int sx = 0; sx < W; sx += 5)
             {
                 float r = w.Height[World.Idx(sx, sy)] - sea;
                 if (r > 0f) land.Add(r);
+                // moisture spectrum of the low-lying land, for the wetland quantile
+                if (r > 0f && r < 0.06f) lowMoist.Add(w.Moist[World.Idx(sx, sy)]);
             }
         land.Sort();
         float Q(float p) => land[Math.Min(land.Count - 1, (int)(land.Count * p))];
         w.HillLevel = Q(0.90f); w.MntLevel = Q(0.935f); w.PeakLevel = Q(0.985f);
+        // Fixed moisture thresholds leave dry seeds with no wetlands at all, so
+        // swamps claim the wettest slice of the bottomlands on every world.
+        lowMoist.Sort();
+        float wetLevel = lowMoist.Count == 0 ? 0.74f
+            : Math.Min(0.74f, lowMoist[Math.Min(lowMoist.Count - 1, (int)(lowMoist.Count * 0.90f))]);
         Parallel.For(0, H, y =>
         {
             for (int x = 0; x < W; x++)
@@ -187,7 +195,7 @@ public static partial class Gen
                 else if (t > 0.72f && m < 0.30f) ter = T.Sand;
                 else if (t > 0.68f && m < 0.40f) ter = pv > 0.2f ? T.Badlands : T.RockyDesert;
                 else if (t > 0.64f && m > 0.62f) ter = T.Jungle;
-                else if (m > 0.74f && t > 0.30f && rel < 0.09f) ter = pv > 0f ? T.Swamp : T.Marsh;
+                else if (m > wetLevel && t > 0.30f && rel < 0.09f) ter = pv > 0f ? T.Swamp : T.Marsh;
                 else if (m > 0.52f) ter = m > 0.64f ? T.DenseForest : T.Forest;
                 else if (m > 0.40f) ter = pv > 0.1f ? T.Forest : (t > 0.6f ? T.Grass : T.Meadow);
                 else if (t > 0.60f && m < 0.36f) ter = T.Savanna;

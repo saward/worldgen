@@ -1,6 +1,6 @@
 namespace WorldGen;
 
-/// The centerpiece: the Tower of Yanel. A city-sized cyclopean precinct —
+/// The centerpiece: the Tower of Yanel. A city-sized precinct of yanian stonework —
 /// curtain walls, crossing avenues, and BSP-carved wings of square rooms and
 /// wide corridors — destroyed by the volcano that rose beneath it. A vent and
 /// a great fissure overlay every hall with a gradient of fates: molten,
@@ -212,7 +212,7 @@ public static partial class Gen
                 case Court.Pillared:
                     for (int py = iy + 2; py < iy + ih - 1; py += 4)
                         for (int px = ix + 2; px < ix + iw - 1; px += 4)
-                            Defer(px, py, F.AncientWall, 2);        // squat pillars survive
+                            Defer(px, py, F.YanianWall, 2);         // squat pillars survive
                     Defer(ix + iw / 2, iy + ih / 2, F.Altar);
                     break;
                 case Court.Courtyard:
@@ -311,7 +311,7 @@ public static partial class Gen
                     ulong hsh = Rng.Hash((ulong)gx * 73856093UL, (ulong)gy * 19349663UL);
                     if ((hsh & 1023) / 1024f < keep)
                     {
-                        w.Feature[i] = F.AncientWall;
+                        w.Feature[i] = F.YanianWall;
                         if (z == 0) { w.Terrain[i] = T.LavaRock; w.Flags[i] &= unchecked((byte)~1); }
                     }
                     else

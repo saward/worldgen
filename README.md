@@ -24,7 +24,8 @@ per seed) runs in stages:
 2. **Climate** — latitude + altitude + noise → temperature/moisture fields.
 3. **Rivers** — droplet tracing with carving and ponds; narrow on purpose.
 4. **Biomes** — Whittaker-style lookup over broad moisture/temperature belts
-   (big forests, big deserts), dithered borders, beaches/shores.
+   (big forests, big deserts), dithered borders, beaches/shores. Wetlands are
+   a moisture quantile over the bottomlands — every seed gets real swamps.
 5. **Mosaic** — open grassland is broken into copses, woods and pocket ponds;
    plains are a patchwork, never a void.
 6. **Special biomes** — volcanoes drawn like the real thing (lobed ash fan
@@ -56,13 +57,19 @@ per seed) runs in stages:
    goblin tribes of linked camps with totem-marked patrol routes, pilgrim
    trails of wayshrines leading to a ruined fane — and, once the roads exist,
    ransacked caravans with the ambushers' lookout still watching from above.
-10. **Roads + mountain passes** — every sizeable range gets a cairn-marked
+10. **Ecology** — fauna in relation, not confetti: game trails worn from den
+    to waterhole, herds with wolves trailing them, bears fishing the plunge
+    pools, webs thickening toward the nest.
+11. **Roads + mountain passes** — every sizeable range gets a cairn-marked
    goat-trail threaded along its valleys.
    Roads: — A* network between settlements, with bridges (and the odd
    troll), inns, shrines, signposts.
-11. **Decor** — biome flora/fauna scatter with noise-carved clearings, plus
+12. **Countryside** — the worked landscape around settlements: hedgerow-
+    divided fields, orchards, vineyards on the warm slopes, terraced
+    hillsides, shepherds' bothies out on the high pasture.
+13. **Decor** — biome flora/fauna scatter with noise-carved clearings, plus
    8 uniquely-named plant species per world, each growing in exactly one grove.
-12. **Density audit** — the Caves-of-Qud rule, enforced: every land region is
+14. **Density audit** — the Caves-of-Qud rule, enforced: every land region is
     topped up to ≥13 POIs (coastal ≥7, open ocean ≥2) from a pool of ~35
     biome-native encounter types, so swamps fill with sunken ruins and marsh
     lights, deserts with buried ruins and nomad camps, tundra with hot springs.
@@ -86,6 +93,35 @@ walking route to open country, and anything cut off gets an access path
 carved — a windy goat trail for most, and for dwarven holds a dead-straight,
 runestone-lit gallery road bored right through the mountain, because dwarves
 do not walk around things.
+
+## Water & coast
+
+Rivers are worth following: **waterfalls** (with bears working the plunge
+pools), stepping-stone **fords**, **ferry crossings** with the ferryman's hut,
+**heron rookeries** where the water widens around a dead tree, boats
+mid-stream. The coast works for a living too: **smuggler coves** with hidden
+trails inland, **reef fields** flying the masts of the ships they ate,
+**sea stacks** with something nesting on the tallest, **tidal flats** with
+clam-diggers, and sails out on the deep water.
+
+## Buried halls
+
+Architecture in the dark: five room-and-corridor complexes bored into the
+mountain masses — sleeping vaults, drowned galleries, spore halls, roofed
+halls with the tables still set — entered by one carved, brazier-lit doorway,
+with something worth the walk in the room farthest from the light.
+
+## Biome kits & anomalies
+
+Each biome gets its own way of being inhabited: desert **qanat** well-lines
+marching to a garden, **salt works**; swamp **boardwalks**
+and **stilt villages**; tundra **whalebone camps**, **ice
+caves**, **aurora stones**. Cities each carry one building no other city has —
+arena, baths, college of magi, great library, gallows square, menagerie — and
+their quarters trade differently. And scattered magic of place, no backstory
+attached: **ley lines** of sighting stones you can genuinely align, a circle
+where it is always raining, a **mirage** that promises water, **singing
+stones**, a **warm hill** that never learned about winter.
 
 ## Cultures
 
@@ -111,7 +147,7 @@ world gets a random 3–5, so no two worlds share a silhouette.
 
 ## The centerpiece
 
-Every world contains **the Tower of Yanel** exactly once: a cyclopean
+Every world contains **the Tower of Yanel** exactly once: a yanian-walled
 concentric ruin destroyed by the volcano that rose beneath it. Halls radiate
 from the vent in a gradient of fates — molten, basalt-choked (treasure visibly
 entombed), hollowed into inhabited galleries, or intact with their garrison's

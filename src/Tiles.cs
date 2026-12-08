@@ -246,6 +246,13 @@ public static class F
     public static readonly ushort Totem     = Reg("carved totem", "‡", "#d8cf9a", big: true);
     public static readonly ushort Hedge     = Reg("ancient hedge", "█", "#3f7a2a", big: true);
     public static readonly ushort RockWall  = Reg("sheer rock", "█", "#4e525c", big: true);
+    public static readonly ushort Waterfall = Reg("waterfall", "≈", "#e8f4ff", big: true);
+    public static readonly ushort Stepstones= Reg("stepping stones", "∴", "#b8b8b0");
+    public static readonly ushort Heron     = Reg("heron", "h", "#dce8ea");
+    public static readonly ushort Vines     = Reg("grape vines", "ɣ", "#7a9a40", big: true);
+    public static readonly ushort SaltPile  = Reg("salt heap", "≡", "#f0efe8", big: true);
+    public static readonly ushort WhaleBone = Reg("whalebone arch", "∩", "#e8e4d6", big: true);
+    public static readonly ushort YanianWall = Reg("yanian wall", "█", "#5a5666", big: true);
 
     // Unique flora species get their looks assigned at generation time; these
     // eight slots are re-skinned per world via the legend the API serves.
