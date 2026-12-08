@@ -48,6 +48,7 @@ public static partial class Gen
         UniqueFlora(w, rng.Fork()); Log("unique flora");
         Decor(w, rng.Fork(), nDensity); Log("decor");
         GuaranteeDensity(w, rng.Fork()); Log("density audit");
+        MountainAccess(w, rng.Fork()); Log("mountain access");
         SolidRock(w); Log("solid rock");
         NameRegions(w, rng.Fork()); Log("region names");
 

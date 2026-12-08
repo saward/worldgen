@@ -250,6 +250,160 @@ public static partial class Gen
         return true;
     }
 
+    /// No site may be sealed into the mountains. For every POI, measure the
+    /// walking distance to genuinely open country (big connected lowland);
+    /// anything cut off gets an access path carved before the rock fill: a
+    /// windy goat trail for most sites, a dead-straight carved gallery road
+    /// for the dwarves, who do not walk around things.
+    public static void MountainAccess(World w, Rng rng)
+    {
+        // label open components (non-mountain land), note the big ones
+        var comp = new int[W * H];
+        Array.Fill(comp, -1);
+        var sizes = new List<int>();
+        var q = new Queue<int>();
+        for (int i = 0; i < W * H; i++)
+        {
+            if (comp[i] >= 0) continue;
+            int x0 = i % W, y0 = i / W;
+            if (w.IsWater(x0, y0) || Mountainish(w, x0, y0)) continue;
+            int id = sizes.Count, size = 0;
+            comp[i] = id; q.Enqueue(i);
+            while (q.Count > 0)
+            {
+                int c = q.Dequeue(); size++;
+                int cx = c % W, cy = c / W;
+                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    int x = cx + dx, y = cy + dy;
+                    if (!World.In(x, y)) continue;
+                    int n = y * W + x;
+                    if (comp[n] >= 0 || w.IsWater(x, y) || Mountainish(w, x, y)) continue;
+                    comp[n] = id; q.Enqueue(n);
+                }
+            }
+            sizes.Add(size);
+        }
+
+        // distance to big-open across all dry land, rock included
+        var dist = new int[W * H];
+        Array.Fill(dist, -1);
+        for (int i = 0; i < W * H; i++)
+            if (comp[i] >= 0 && sizes[comp[i]] >= 2000) { dist[i] = 0; q.Enqueue(i); }
+        while (q.Count > 0)
+        {
+            int c = q.Dequeue();
+            int cx = c % W, cy = c / W;
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                int x = cx + dx, y = cy + dy;
+                if (!World.In(x, y) || w.IsWater(x, y)) continue;
+                int n = y * W + x;
+                if (dist[n] >= 0) continue;
+                dist[n] = dist[c] + 1;
+                q.Enqueue(n);
+            }
+        }
+
+        int carved = 0;
+        foreach (var p in w.Pois)
+        {
+            // these are meant to be reached another way (tunnels, causeways)
+            if (p.Type is "deep discovery" or "yanel" or "ancient tower" or "landmark detail" or "mountain pass") continue;
+            // water-centred POIs (springs, pools) start from their shore
+            int i0 = p.Y * W + p.X;
+            if (dist[i0] < 0)
+            {
+                for (int dy = -3; dy <= 3 && dist[i0] < 0; dy++)
+                    for (int dx = -3; dx <= 3 && dist[i0] < 0; dx++)
+                        if (World.In(p.X + dx, p.Y + dy) && dist[(p.Y + dy) * W + p.X + dx] >= 0)
+                            i0 = (p.Y + dy) * W + p.X + dx;
+            }
+            int d0 = dist[i0];
+            if (d0 <= 2) continue; // at or beside open country already
+
+            // walk the distance field downhill to open ground
+            var path = new List<int>();
+            int cur = i0, guard = 0;
+            while (dist[cur] > 0 && guard++ < 500)
+            {
+                int best = -1, bd = dist[cur];
+                int cx = cur % W, cy = cur / W;
+                foreach (var (dx, dy) in new[] { (1, 0), (0, 1), (-1, 0), (0, -1) })
+                {
+                    int x = cx + dx, y = cy + dy;
+                    if (!World.In(x, y)) continue;
+                    int n = y * W + x;
+                    if (dist[n] >= 0 && dist[n] < bd) { bd = dist[n]; best = n; }
+                }
+                if (best < 0) break;
+                cur = best;
+                path.Add(cur);
+            }
+            if (path.Count == 0 || dist[cur] != 0) continue;
+
+            bool dwarf = p.Type is "dwarven hold" or "sealed delving";
+            if (dwarf && StraightClear(w, p.X, p.Y, cur % W, cur / W))
+                CarveGallery(w, rng, p.X, p.Y, cur % W, cur / W);
+            else
+                foreach (var c in path) PaintAccess(w, c % W, c / W);
+            carved++;
+        }
+        Console.WriteLine($"[gen]   mountain access paths: {carved}");
+    }
+
+    private static void PaintAccess(World w, int x, int y)
+    {
+        if (w.IsWater(x, y) || w.IsStructure(x, y)) return;
+        byte t = w.Ter(x, y);
+        if (t == T.CaveFloor || t == T.Trail || t == T.DirtRoad || t == T.StoneRoad) return;
+        w.SetTer(x, y, T.Trail);
+        ushort f = w.Feat(x, y);
+        if (f == F.RockPile || f == F.Boulder) w.SetFeat(x, y, F.None);
+    }
+
+    private static bool StraightClear(World w, int x0, int y0, int x1, int y1)
+    {
+        int steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
+        if (steps > 90) return false; // too long a bore even for dwarves
+        for (int i = 0; i <= steps; i++)
+        {
+            int x = x0 + (int)MathF.Round((x1 - x0) * (i / (float)steps));
+            int y = y0 + (int)MathF.Round((y1 - y0) * (i / (float)steps));
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++)
+                    if (!World.In(x + dx, y + dy) || w.IsWater(x + dx, y + dy)) return false;
+        }
+        return true;
+    }
+
+    /// The dwarven answer to a mountain in the way: a straight, braced,
+    /// runestone-lit gallery road, two tiles wide, right through it.
+    private static void CarveGallery(World w, Rng rng, int x0, int y0, int x1, int y1)
+    {
+        int steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
+        if (steps == 0) return;
+        bool horiz = Math.Abs(x1 - x0) >= Math.Abs(y1 - y0);
+        for (int i = 0; i <= steps; i++)
+        {
+            int x = x0 + (int)MathF.Round((x1 - x0) * (i / (float)steps));
+            int y = y0 + (int)MathF.Round((y1 - y0) * (i / (float)steps));
+            for (int k = 0; k <= 1; k++)
+            {
+                int px = horiz ? x : x + k, py = horiz ? y + k : y;
+                if (!World.In(px, py) || w.IsWater(px, py) || w.IsStructure(px, py)) continue;
+                w.SetTer(px, py, T.FloorStone);
+                w.SetFeat(px, py, F.None);
+            }
+            if (i % 9 == 4)
+            {
+                int rx = horiz ? x : x + 2, ry = horiz ? y + 2 : y;
+                if (World.In(rx, ry) && !w.IsWater(rx, ry) && !w.IsStructure(rx, ry) && w.Feat(rx, ry) == F.None)
+                    w.SetFeat(rx, ry, i % 18 == 4 ? F.Runestone : F.Brazier);
+            }
+        }
+    }
+
     /// The cores of the mountain masses become sheer rock — visibly built-up,
     /// impassable walls — leaving the valleys, goat-trails and cave tunnels as
     /// the only ways through. Runs late so it fills around everything placed.

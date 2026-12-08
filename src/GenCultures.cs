@@ -266,64 +266,146 @@ public static partial class Gen
 
     // --------------------------------------------------------------- gnomes
 
-    /// A glade of burrow-mounds: round doors into little hills, a shared
-    /// vegetable patch, mushroom lamps, far too many rabbits.
+    /// A hidden glade deep in the woods: the gnomes keep a thick belt of
+    /// forest grown around a meadow clearing with a lily pond, burrow-mounds
+    /// ringing the water, and exactly one dotted path out through the trees.
     private static void GnomeGlade(World w, Rng rng)
     {
-        for (int tries = 0; tries < 6000; tries++)
+        const int gladeR = 8, woodR = 18;
+        for (int tries = 0; tries < 14000; tries++)
         {
             int cx = rng.Range(40, W - 40), cy = rng.Range(40, H - 40);
             byte t = w.Ter(cx, cy);
-            if (t != T.Meadow && t != T.Grass) continue;
-            if (!LandClear(w, cx, cy, 11) || !FitsRegion(cx, cy, 13)) continue;
-            bool nearWood = false;
-            for (int dy = -14; dy <= 14 && !nearWood; dy += 4)
-                for (int dx = -14; dx <= 14 && !nearWood; dx += 4)
+            if (t != T.Meadow && t != T.Grass && t != T.Forest && t != T.DenseForest) continue;
+            if (!LandClear(w, cx, cy, gladeR + 2) || !FitsRegion(cx, cy, woodR + 2)) continue;
+            // anchor in genuinely wooded country (demands soften if the seed is stingy)
+            int wood = 0, tot = 0;
+            for (int dy = -woodR; dy <= woodR; dy += 3)
+                for (int dx = -woodR; dx <= woodR; dx += 3)
                 {
                     byte tt = w.Ter(Math.Clamp(cx + dx, 0, W - 1), Math.Clamp(cy + dy, 0, H - 1));
-                    if (tt == T.Forest || tt == T.DenseForest) nearWood = true;
+                    tot++; if (tt == T.Forest || tt == T.DenseForest || tt == T.Taiga) wood++;
                 }
-            if (!nearWood) continue;
+            if (wood * 100 < tot * (tries < 9000 ? 35 : 12)) continue;
 
             string name = Names.Gnomish(rng);
-            int mounds = 5 + rng.Next(3);
+
+            // the seclusion itself: a thick ragged belt of deep forest
+            for (int y = cy - woodR - 2; y <= cy + woodR + 2; y++)
+                for (int x = cx - woodR - 2; x <= cx + woodR + 2; x++)
+                {
+                    if (!World.In(x, y)) continue;
+                    float d = MathF.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                    float edge = woodR + Rng.Hash((ulong)x, (ulong)y) % 5 - 2f;   // ragged rim
+                    if (d <= gladeR || d > edge) continue;
+                    if (w.IsWater(x, y) || w.IsStructure(x, y) || w.IsReserved(x, y)) continue;
+                    if ((w.Flags[y * W + x] & (2 | 16)) != 0) continue;           // roads, rivers
+                    byte tt = w.Ter(x, y);
+                    if (tt == T.Mountain || tt == T.Alpine || tt == T.Scree || tt == T.Sand || tt == T.Snow) continue;
+                    w.SetTer(x, y, d < woodR - 4 ? T.DenseForest : T.Forest);
+                }
+
+            // the clearing: soft meadow with a ragged treeline
+            for (int y = cy - gladeR; y <= cy + gladeR; y++)
+                for (int x = cx - gladeR; x <= cx + gladeR; x++)
+                {
+                    float d = MathF.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                    if (d > gladeR - Rng.Hash((ulong)x, (ulong)(y + 7)) % 3) continue;
+                    w.SetTer(x, y, T.Meadow); w.SetFeat(x, y, F.None);
+                }
+
+            // a small pond, off-centre, fringed with reeds and lilypads
+            int px = cx + 2, py = cy + 1;
+            for (int y = py - 4; y <= py + 4; y++)
+                for (int x = px - 4; x <= px + 4; x++)
+                {
+                    float d = MathF.Sqrt((x - px) * (x - px) + (y - py) * (y - py));
+                    float r = 2.4f + Rng.Hash((ulong)(x * 3), (ulong)(y * 5)) % 10 * 0.12f;
+                    if (d > r) continue;
+                    w.SetTer(x, y, T.Lake); w.SetFeat(x, y, F.None); w.Flag(x, y, 1);
+                }
+            bool Shore(int x, int y) => w.IsWater(x + 1, y) || w.IsWater(x - 1, y) || w.IsWater(x, y + 1) || w.IsWater(x, y - 1);
+            for (int y = py - 5; y <= py + 5; y++)
+                for (int x = px - 5; x <= px + 5; x++)
+                {
+                    if (!World.In(x, y)) continue;
+                    ulong h = Rng.Hash((ulong)(x + 11), (ulong)(y + 23));
+                    if (w.IsWater(x, y)) { if (h % 7 == 0) w.SetFeat(x, y, F.Lilypad); }
+                    else if (w.Feature[y * W + x] == F.None && Shore(x, y) && h % 3 == 0) w.SetFeat(x, y, F.Reeds);
+                }
+            if (!w.IsWater(px - 4, py)) w.SetFeat(px - 4, py, F.Dock);
+            if (w.IsWater(px - 2, py)) w.SetFeat(px - 2, py, F.Boat);
+
+            // burrow-mounds ring the pond, doors toward the water
+            int mounds = 6 + rng.Next(3);
             for (int k = 0; k < mounds; k++)
             {
-                double a = Math.PI * 2 * k / mounds + rng.Double() * 0.5;
-                int mx = cx + (int)(Math.Cos(a) * 6), my = cy + (int)(Math.Sin(a) * 5);
+                double a = Math.PI * 2 * k / mounds + rng.Double() * 0.4;
+                int mx = px + (int)(Math.Cos(a) * 6), my = py + (int)(Math.Sin(a) * 5);
+                if (!World.In(mx - 1, my - 1) || !World.In(mx + 1, my + 1)) continue;
                 for (int yy = my - 1; yy <= my; yy++)
                     for (int xx = mx - 1; xx <= mx + 1; xx++)
-                        if (World.In(xx, yy) && !w.IsWater(xx, yy))
+                        if (!w.IsWater(xx, yy))
                         { w.SetTer(xx, yy, T.Hills); w.SetFeat(xx, yy, F.None); w.Flag(xx, yy, 4); }
-                w.SetFeat(mx, my + 1, F.BurrowDoor);
-                if (rng.Chance(0.4f)) w.SetFeat(mx, my - 1, F.Embers);
+                int doorY = my < py ? my + 1 : my - 2;
+                if (World.In(mx, doorY) && !w.IsWater(mx, doorY) && !w.IsStructure(mx, doorY))
+                    w.SetFeat(mx, doorY, F.BurrowDoor);
+                if (rng.Chance(0.5f)) w.SetFeat(mx, my - 1, F.Embers);
             }
-            // the shared patch and the clutter of small lives
-            for (int yy = cy - 1; yy <= cy + 1; yy++)
-                for (int xx = cx - 2; xx <= cx + 2; xx++)
-                    if (World.In(xx, yy)) { w.SetTer(xx, yy, T.Farmland); w.SetFeat(xx, yy, F.Crops); }
-            PutNear(w, rng, cx + 3, cy, F.Well);
+
+            // the shared vegetable patch goes wherever the meadow stayed open
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                int ax = cx + rng.Range(-7, 2), ay = cy + rng.Range(-7, 2);
+                bool open = true;
+                for (int yy = ay; yy <= ay + 1 && open; yy++)
+                    for (int xx = ax; xx <= ax + 2 && open; xx++)
+                        if (!World.In(xx, yy) || w.Ter(xx, yy) != T.Meadow) open = false;
+                if (!open) continue;
+                for (int yy = ay; yy <= ay + 1; yy++)
+                    for (int xx = ax; xx <= ax + 2; xx++)
+                    { w.SetTer(xx, yy, T.Farmland); w.SetFeat(xx, yy, F.Crops); }
+                PutNear(w, rng, ax - 1, ay + 1, F.Well);
+                break;
+            }
+
+            // the clutter of small lives
+            Sprinkle(w, rng, px, py, 6, F.Lantern, 4);
             Sprinkle(w, rng, cx, cy, 8, F.GlowShroom, 4);
             Sprinkle(w, rng, cx, cy, 8, F.Beehive, 2);
-            Sprinkle(w, rng, cx, cy, 7, F.Gnome, 6 + rng.Next(3));
-            Sprinkle(w, rng, cx, cy, 8, F.Rabbit, 4);
-            Sprinkle(w, rng, cx, cy, 8, F.Flowers, 5);
-            Ring(w, rng, cx, cy, 9f, F.Fence, 40, 0.45f);
-            w.Reserve(cx, cy, 13);
+            Sprinkle(w, rng, cx, cy, 7, F.Gnome, 7 + rng.Next(3));
+            Sprinkle(w, rng, cx, cy, 8, F.Rabbit, 5);
+            Sprinkle(w, rng, cx, cy, 8, F.Flowers, 6);
+            // and the quiet of the woods around them
+            for (int k = 0; k < 6; k++)
+            {
+                var (ax, ay) = FindRing(w, rng, cx, cy, gladeR + 3, woodR - 2,
+                    (qx, qy) => !w.IsWater(qx, qy) && !w.IsStructure(qx, qy) && w.Feature[qy * W + qx] == F.None);
+                if (ax >= 0) w.SetFeat(ax, ay, k < 2 ? F.Deer : k < 4 ? F.BerryBush : F.GlowShroom);
+            }
+
+            // exactly one way in: a dotted footpath out through the trees
+            double ta = rng.Double() * Math.PI * 2;
+            SceneTrail(w, cx + (int)(Math.Cos(ta) * 3), cy + (int)(Math.Sin(ta) * 3),
+                cx + (int)(Math.Cos(ta) * (woodR + 7)), cy + (int)(Math.Sin(ta) * (woodR + 7)), 0.55f);
+            int lx = cx + (int)(Math.Cos(ta) * (gladeR + 1)), ly = cy + (int)(Math.Sin(ta) * (gladeR + 1));
+            PutIfEmpty(w, lx, ly, F.Lantern);
+
+            w.Reserve(cx, cy, woodR);
             w.AddPoi("gnome glade", $"{name} Glade", cx, cy,
-                "Round doors in little hills. Chimney smoke, bees, and somebody laughing underground.");
+                "A pond deep in close-grown woods, round doors in the hills around it. One path in, and the gnomes like it that way.");
             Claim(w, cx, cy, $"The {name} Dells");
 
-            // satellite: the root cellar dug a bit too deep
-            var (sx, sy) = FindRing(w, rng, cx, cy, 14, 24, (ax, ay) => LandClear(w, ax, ay, 2));
+            // satellite: the root cellar dug a bit too deep, hidden in the belt
+            var (sx, sy) = FindRing(w, rng, cx, cy, gladeR + 3, woodR - 2,
+                (qx, qy) => !w.IsWater(qx, qy) && !w.IsStructure(qx, qy) && w.Feature[qy * W + qx] == F.None);
             if (sx >= 0)
             {
                 w.SetFeat(sx, sy, F.CaveMouth);
                 PutNear(w, rng, sx, sy, F.Barrel);
                 Sprinkle(w, rng, sx, sy, 2, F.Mushroom, 3);
-                w.Reserve(sx, sy, 4);
                 w.AddPoi("root cellar", $"{name} Deep-Cellar", sx, sy,
-                    "A gnomish cellar. The shelves near the door are neat; the far dark is not discussed.");
+                    "A gnomish cellar under the trees. The shelves near the door are neat; the far dark is not discussed.");
             }
             return;
         }

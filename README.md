@@ -81,6 +81,12 @@ discovery — natural (crystal court, glowing fungal garden, boiling pool,
 unfathomed shaft) or lost (a dwarven last-forge, a tomb opened from inside, a
 sealed vault, an explorer's final camp, a buried shrine).
 
+Nothing gets sealed in: before the rock fill, every site is checked for a
+walking route to open country, and anything cut off gets an access path
+carved — a windy goat trail for most, and for dwarven holds a dead-straight,
+runestone-lit gallery road bored right through the mountain, because dwarves
+do not walk around things.
+
 ## Cultures
 
 Parts of the map belong to someone, and their home regions take their names:
@@ -88,8 +94,9 @@ two **dwarven holds** (gate-terraces carved into mountain faces, runestone
 approaches, and a satellite door the dwarves sealed *from the outside*), a
 **high-elf garden city** (white avenues, moon-well, sentinel outposts), a
 **wood-elf weald** of three linked canopy villages with near-invisible paths,
-a **gnome glade** of burrow-mounds around a shared vegetable patch (plus a
-deep-cellar nobody discusses), and a **lizardfolk city** of sun-baked adobe
+a **gnome glade** hidden behind a grown belt of deep forest — burrow-mounds
+ringing a lily pond, a shared vegetable patch, and one dotted footpath out
+(plus a deep-cellar in the trees that is not discussed), and a **lizardfolk city** of sun-baked adobe
 courts around a stepped ziggurat, totems, croc pens and baskers at the
 waterline. All original-flavour folk; region names follow ("The Delvings of
 Kharhammar", "The Sun-Courts of Xilssith").
