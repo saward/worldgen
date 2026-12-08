@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WorldGen</title>
+<style>
+  :root { --bg:#0d0f12; --panel:#16191f; --line:#262b33; --fg:#c9d1d9; --dim:#8b949e; --acc:#d8a440; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; background:var(--bg); color:var(--fg);
+    font:13px/1.45 "SF Mono", ui-monospace, Menlo, monospace; overflow:hidden; }
+  #map { position:absolute; inset:0; cursor:grab; }
+  #map.drag { cursor:grabbing; }
+  #side { position:absolute; top:0; right:0; bottom:0; width:300px; background:var(--panel);
+    border-left:1px solid var(--line); display:flex; flex-direction:column; }
+  #side header { padding:10px 12px; border-bottom:1px solid var(--line); }
+  #side h1 { font-size:14px; color:var(--acc); letter-spacing:1px; }
+  #side .seedrow { display:flex; gap:6px; margin-top:8px; }
+  #seed { flex:1; background:#0d0f12; border:1px solid var(--line); color:var(--fg); padding:4px 6px; font:inherit; min-width:0; }
+  button { background:#232833; border:1px solid var(--line); color:var(--fg); padding:4px 10px; font:inherit; cursor:pointer; }
+  button:hover { border-color:var(--acc); color:var(--acc); }
+  #filter { width:100%; margin-top:8px; background:#0d0f12; border:1px solid var(--line); color:var(--fg); padding:4px 6px; font:inherit; }
+  #pois { flex:1; overflow-y:auto; }
+  .poi { padding:5px 12px; border-bottom:1px solid #1b1f26; cursor:pointer; }
+  .poi:hover { background:#1d222b; }
+  .poi .t { color:var(--acc); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+  .poi .d { color:var(--dim); font-size:11px; }
+  #tip { position:absolute; pointer-events:none; background:#16191fee; border:1px solid var(--line);
+    padding:6px 9px; display:none; z-index:10; max-width:260px; }
+  #tip .r { color:var(--acc); font-size:11px; }
+  #tip .f { color:#9ecbff; }
+  #tip .p { color:#e3b341; font-size:11px; }
+  #hud { position:absolute; left:10px; top:10px; background:#16191fcc; border:1px solid var(--line);
+    padding:5px 10px; z-index:5; color:var(--dim); font-size:12px; }
+  #hud b { color:var(--fg); }
+  #legendBtn { position:absolute; left:10px; bottom:10px; z-index:5; }
+  #legend { position:absolute; left:10px; bottom:46px; max-height:70vh; overflow-y:auto; background:#16191fee;
+    border:1px solid var(--line); padding:10px 14px; display:none; z-index:9; columns:2; column-gap:22px; }
+  #legend div { break-inside:avoid; font-size:12px; padding:1px 0; }
+  #legend .g { display:inline-block; width:16px; text-align:center; font-weight:bold; }
+  #legend .sw { display:inline-block; width:10px; height:10px; margin-right:5px; }
+  #loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:var(--bg); z-index:20; color:var(--acc); font-size:16px; letter-spacing:2px; }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="hud">loading…</div>
+<div id="tip"></div>
+<button id="legendBtn">Legend</button>
+<div id="legend"></div>
+<div id="side">
+  <header>
+    <h1>WORLDGEN</h1>
+    <div class="seedrow">
+      <input id="seed" spellcheck="false">
+      <button id="regen">Regen</button>
+    </div>
+    <input id="filter" placeholder="filter points of interest…">
+  </header>
+  <div id="pois"></div>
+</div>
+<div id="loading">GENERATING WORLD…</div>
+
+<script>
+'use strict';
+const cv = document.getElementById('map'), cx2d = cv.getContext('2d');
+const tip = document.getElementById('tip'), hud = document.getElementById('hud');
+
+let info = null;             // /api/info payload
+let chunks = new Map();      // "cx,cy" -> {data:Uint8Array|null, img:OffscreenCanvas|null, pending:bool}
+let cam = { x: 1280, y: 1280, scale: 4 };   // scale = px per tile
+let mouse = { x: 0, y: 0, tx: -1, ty: -1, down: false, moved: false, lx: 0, ly: 0 };
+
+function resize() { cv.width = innerWidth; cv.height = innerHeight; draw(); }
+addEventListener('resize', resize);
+
+// ---- deterministic per-tile jitter so flat terrain has grain ----
+function jitter(x, y) {
+  let h = (x * 374761393 + y * 668265263) | 0;
+  h = (h ^ (h >> 13)) * 1274126177 | 0;
+  return ((h ^ (h >> 16)) >>> 0) / 4294967295;
+}
+function hexToRgb(h) { return [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)]; }
+let terRgb = [];  // [id] -> [[r,g,b],[r,g,b]]
+
+function chunkKey(cx, cy) { return cx + ',' + cy; }
+function getChunk(cx, cy) {
+  if (cx < 0 || cy < 0 || cx >= info.regionsX || cy >= info.regionsY) return null;
+  const k = chunkKey(cx, cy);
+  let c = chunks.get(k);
+  if (!c) {
+    c = { data: null, img: null, pending: true };
+    chunks.set(k, c);
+    fetch(`/api/chunk/${cx}/${cy}`).then(r => r.arrayBuffer()).then(buf => {
+      c.data = new Uint8Array(buf);
+      c.img = renderChunkImage(c.data);
+      c.pending = false;
+      draw();
+    });
+  }
+  return c;
+}
+
+// Far-zoom representation: 1px per tile, pre-rendered once per chunk.
+function renderChunkImage(data) {
+  const S = info.regionSize;
+  const oc = document.createElement('canvas');
+  oc.width = S; oc.height = S;
+  const g = oc.getContext('2d');
+  const im = g.createImageData(S, S);
+  for (let i = 0, p = 0; i < S * S; i++, p += 4) {
+    const t = data[i * 3];
+    const f = data[i * 3 + 1] | (data[i * 3 + 2] << 8);
+    let rgb;
+    const fj = jitter(i % S, (i / S) | 0);
+    const pair = terRgb[t];
+    rgb = fj < 0.5 ? pair[0] : pair[1];
+    // Trees & walls tint the far view so forests/towns read at a glance.
+    if (f) {
+      const fc = info.features[f];
+      if (fc && fc.big) {
+        const frgb = hexToRgb(fc.color);
+        rgb = [ (rgb[0]+frgb[0]*2)/3 | 0, (rgb[1]+frgb[1]*2)/3 | 0, (rgb[2]+frgb[2]*2)/3 | 0 ];
+      }
+    }
+    im.data[p] = rgb[0]; im.data[p+1] = rgb[1]; im.data[p+2] = rgb[2]; im.data[p+3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  return oc;
+}
+
+function tileAt(tx, ty) {
+  if (!info || tx < 0 || ty < 0 || tx >= info.width || ty >= info.height) return null;
+  const S = info.regionSize;
+  const c = getChunk((tx / S) | 0, (ty / S) | 0);
+  if (!c || !c.data) return null;
+  const i = ((ty % S) * S + (tx % S)) * 3;
+  return { t: c.data[i], f: c.data[i+1] | (c.data[i+2] << 8) };
+}
+
+// ------------------------------------------------------------------ draw
+function draw() {
+  if (!info) return;
+  const W = cv.width, H = cv.height, s = cam.scale;
+  cx2d.fillStyle = '#06070a';
+  cx2d.fillRect(0, 0, W, H);
+  const tx0 = Math.floor(cam.x - W / 2 / s), ty0 = Math.floor(cam.y - H / 2 / s);
+  const tx1 = Math.ceil(cam.x + W / 2 / s), ty1 = Math.ceil(cam.y + H / 2 / s);
+  const S = info.regionSize;
+  cx2d.imageSmoothingEnabled = s < 1;
+
+  // chunk images always as the base layer
+  const c0x = Math.max(0, (tx0 / S) | 0), c0y = Math.max(0, (ty0 / S) | 0);
+  const c1x = Math.min(info.regionsX - 1, (tx1 / S) | 0), c1y = Math.min(info.regionsY - 1, (ty1 / S) | 0);
+  for (let cy = c0y; cy <= c1y; cy++)
+    for (let cx = c0x; cx <= c1x; cx++) {
+      const c = getChunk(cx, cy);
+      if (!c || !c.img) continue;
+      const px = (cx * S - cam.x) * s + W / 2, py = (cy * S - cam.y) * s + H / 2;
+      cx2d.drawImage(c.img, px, py, S * s, S * s);
+    }
+
+  // glyph layer when close enough to read
+  if (s >= 7) {
+    cx2d.font = `${Math.floor(s * 0.92)}px "SF Mono", ui-monospace, Menlo, monospace`;
+    cx2d.textAlign = 'center'; cx2d.textBaseline = 'middle';
+    for (let ty = Math.max(0, ty0); ty <= Math.min(info.height - 1, ty1); ty++) {
+      for (let tx = Math.max(0, tx0); tx <= Math.min(info.width - 1, tx1); tx++) {
+        const cell = tileAt(tx, ty);
+        if (!cell) continue;
+        const px = (tx - cam.x) * s + W / 2, py = (ty - cam.y) * s + H / 2;
+        const pair = terRgb[cell.t];
+        const rgb = jitter(tx, ty) < 0.5 ? pair[0] : pair[1];
+        cx2d.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+        cx2d.fillRect(px, py, s + 0.5, s + 0.5);
+        if (cell.f) {
+          const fi = info.features[cell.f];
+          if (fi && fi.glyph === '█') {           // walls: solid fill, no seams
+            cx2d.fillStyle = fi.color;
+            cx2d.fillRect(px, py, s + 0.5, s + 0.5);
+          } else if (fi && fi.glyph === '▓') {    // ruined walls: mottled fill
+            cx2d.fillStyle = fi.color;
+            cx2d.fillRect(px, py, s + 0.5, s + 0.5);
+            cx2d.fillStyle = 'rgba(0,0,0,0.25)';
+            if (jitter(tx, ty) < 0.5) cx2d.fillRect(px + s * 0.2, py + s * 0.3, s * 0.35, s * 0.4);
+          } else if (fi && fi.glyph) {
+            cx2d.fillStyle = fi.color;
+            cx2d.fillText(fi.glyph, px + s / 2, py + s / 2 + 1);
+          }
+        } else {
+          // ground texture: deterministic tufts, ripples, pebbles
+          const ti = info.terrain[cell.t];
+          if (ti.detail && jitter(tx * 7 + 3, ty * 5 + 1) < ti.detailChance) {
+            cx2d.fillStyle = `rgba(${(rgb[0]*0.72)|0},${(rgb[1]*0.72)|0},${(rgb[2]*0.72)|0},0.9)`;
+            cx2d.fillText(ti.detail, px + s / 2, py + s / 2 + 1);
+          }
+        }
+      }
+    }
+    // hover highlight
+    if (mouse.tx >= 0) {
+      cx2d.strokeStyle = '#ffffff88';
+      cx2d.strokeRect((mouse.tx - cam.x) * s + W / 2, (mouse.ty - cam.y) * s + H / 2, s, s);
+    }
+  }
+
+  // POI markers at map scale
+  if (s < 7 && info.pois) {
+    cx2d.font = '10px ui-monospace, monospace';
+    cx2d.textAlign = 'left';
+    for (const p of info.pois) {
+      const px = (p.x - cam.x) * s + W / 2, py = (p.y - cam.y) * s + H / 2;
+      if (px < -20 || py < -20 || px > W + 20 || py > H + 20) continue;
+      cx2d.fillStyle = '#000000aa';
+      cx2d.fillRect(px - 3, py - 3, 6, 6);
+      cx2d.fillStyle = markerColor(p.type);
+      cx2d.fillRect(px - 2, py - 2, 4, 4);
+      if (s >= 2.5 && (p.type === 'city' || p.type === 'town' || p.type === 'volcano')) {
+        cx2d.fillStyle = '#e8e2d0';
+        cx2d.fillText(p.name, px + 5, py + 3);
+      }
+    }
+  }
+
+  // region grid + names, far zoom only
+  if (s <= 1.2) {
+    cx2d.strokeStyle = '#ffffff10';
+    cx2d.font = '9px ui-monospace, monospace';
+    for (let ry = 0; ry < info.regionsY; ry++)
+      for (let rx = 0; rx < info.regionsX; rx++) {
+        const px = (rx * S - cam.x) * s + W / 2, py = (ry * S - cam.y) * s + H / 2;
+        cx2d.strokeRect(px, py, S * s, S * s);
+      }
+  }
+}
+
+function markerColor(t) {
+  if (t === 'city') return '#ffd040';
+  if (t === 'town') return '#ffb060';
+  if (t === 'village' || t === 'fishing village') return '#d0c080';
+  if (t === 'goblin camp' || t === 'orc fort' || t === 'bandit camp') return '#ff5050';
+  if (t === 'dragon lair' || t === 'volcano') return '#ff3020';
+  if (t === 'feywood' || t === 'pixie ring' || t === 'druid grove') return '#50ffb0';
+  if (t === 'cave' || t === 'mine' || t === 'barrow') return '#b090ff';
+  return '#80b8ff';
+}
+
+// ------------------------------------------------------------------ input
+cv.addEventListener('mousedown', e => { mouse.down = true; mouse.moved = false; mouse.lx = e.clientX; mouse.ly = e.clientY; cv.classList.add('drag'); });
+addEventListener('mouseup', () => { mouse.down = false; cv.classList.remove('drag'); });
+addEventListener('mousemove', e => {
+  if (mouse.down) {
+    cam.x -= (e.clientX - mouse.lx) / cam.scale;
+    cam.y -= (e.clientY - mouse.ly) / cam.scale;
+    cam.x = Math.max(0, Math.min(info ? info.width : 2560, cam.x));
+    cam.y = Math.max(0, Math.min(info ? info.height : 2560, cam.y));
+    mouse.lx = e.clientX; mouse.ly = e.clientY;
+    mouse.moved = true;
+    draw();
+  }
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  updateHover();
+});
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const old = cam.scale;
+  const factor = Math.exp(-e.deltaY * 0.0015);
+  cam.scale = Math.max(0.25, Math.min(42, cam.scale * factor));
+  // zoom toward cursor
+  const wx = cam.x + (e.clientX - cv.width / 2) / old;
+  const wy = cam.y + (e.clientY - cv.height / 2) / old;
+  cam.x = wx - (e.clientX - cv.width / 2) / cam.scale;
+  cam.y = wy - (e.clientY - cv.height / 2) / cam.scale;
+  draw(); updateHover();
+}, { passive: false });
+
+function updateHover() {
+  if (!info) return;
+  const tx = Math.floor(cam.x + (mouse.x - cv.width / 2) / cam.scale);
+  const ty = Math.floor(cam.y + (mouse.y - cv.height / 2) / cam.scale);
+  mouse.tx = tx; mouse.ty = ty;
+  const cell = tileAt(tx, ty);
+  if (!cell || mouse.x > innerWidth - 305) { tip.style.display = 'none'; hudUpdate(tx, ty, null); if (cam.scale >= 7) draw(); return; }
+  const ter = info.terrain[cell.t];
+  const feat = cell.f ? info.features[cell.f] : null;
+  const S = info.regionSize;
+  const rn = info.regionNames[((ty / S) | 0) * info.regionsX + ((tx / S) | 0)];
+  let near = null, nd = 1e9;
+  for (const p of info.pois) {
+    const d = Math.abs(p.x - tx) + Math.abs(p.y - ty);
+    if (d < nd) { nd = d; near = p; }
+  }
+  let html = `<div class="r">${rn} · ${tx},${ty}</div><div>${ter.name}</div>`;
+  if (feat && feat.name) html += `<div class="f">${feat.glyph} ${feat.name}</div>`;
+  if (near && nd < 24) html += `<div class="p">◆ ${near.name}</div><div class="d" style="color:#8b949e;font-size:11px">${near.desc}</div>`;
+  tip.innerHTML = html;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(innerWidth - 580, mouse.x + 14) + 'px';
+  tip.style.top = (mouse.y + 14) + 'px';
+  hudUpdate(tx, ty, rn);
+  if (cam.scale >= 7) draw();
+}
+function hudUpdate(tx, ty, rn) {
+  hud.innerHTML = `seed <b>${info.seed}</b> · zoom <b>${cam.scale.toFixed(1)}</b>` + (rn ? ` · <b>${rn}</b>` : '');
+}
+
+// ------------------------------------------------------------------ side panel
+function buildSide() {
+  document.getElementById('seed').value = info.seed;
+  const list = document.getElementById('pois');
+  const filter = document.getElementById('filter');
+  function render() {
+    const q = filter.value.toLowerCase();
+    const ps = info.pois.filter(p => !q || p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q));
+    list.innerHTML = ps.slice(0, 400).map((p, i) =>
+      `<div class="poi" data-x="${p.x}" data-y="${p.y}">
+         <div class="t">${p.type}</div><div>${p.name}</div><div class="d">${p.desc}</div>
+       </div>`).join('') + (ps.length > 400 ? `<div class="poi d">…and ${ps.length - 400} more</div>` : '');
+  }
+  filter.oninput = render;
+  list.onclick = e => {
+    const el = e.target.closest('.poi');
+    if (!el || !el.dataset.x) return;
+    cam.x = +el.dataset.x; cam.y = +el.dataset.y; cam.scale = 14;
+    draw();
+  };
+  render();
+
+  const lg = document.getElementById('legend');
+  lg.innerHTML = '<div style="color:#d8a440">TERRAIN</div>' +
+    info.terrain.map(t => `<div><span class="sw" style="background:${t.c1}"></span>${t.name}</div>`).join('') +
+    '<div style="color:#d8a440;margin-top:6px">FEATURES</div>' +
+    info.features.filter(f => f.glyph).map(f => `<div><span class="g" style="color:${f.color}">${f.glyph}</span> ${f.name}</div>`).join('');
+  document.getElementById('legendBtn').onclick = () =>
+    lg.style.display = lg.style.display === 'block' ? 'none' : 'block';
+
+  document.getElementById('regen').onclick = async () => {
+    document.getElementById('loading').style.display = 'flex';
+    const sv = document.getElementById('seed').value.trim();
+    const q = sv && sv !== String(info.seed) ? '?seed=' + encodeURIComponent(sv) : '';
+    await fetch('/api/regen' + q, { method: 'POST' });
+    chunks.clear();
+    await load();
+  };
+}
+
+async function load() {
+  info = await (await fetch('/api/info')).json();
+  terRgb = info.terrain.map(t => [hexToRgb(t.c1), hexToRgb(t.c2)]);
+  buildSide();
+  document.getElementById('loading').style.display = 'none';
+  // Start over a city if there is one.
+  const city = info.pois.find(p => p.type === 'city');
+  if (city) { cam.x = city.x; cam.y = city.y; cam.scale = 10; }
+  const m = location.hash.match(/#(-?[\d.]+),(-?[\d.]+),([\d.]+)/);
+  if (m) { cam.x = +m[1]; cam.y = +m[2]; cam.scale = +m[3]; }
+  resize();
+}
+load();
+</script>
+</body>
+</html>

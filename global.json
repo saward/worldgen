@@ -1,0 +1,7 @@
+{
+  "_comment": "Pinned in two places that must agree: here and mise.toml [tools].dotnet. Bump together.",
+  "sdk": {
+    "version": "10.0.402",
+    "rollForward": "latestPatch"
+  }
+}
