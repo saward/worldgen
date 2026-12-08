@@ -35,11 +35,15 @@ public static partial class Gen
         Biomes(w, nDither, nPatch); Log("biomes");
         Mosaic(w, nMosaic); Log("mosaic");
         TowerOfYanel(w, rng.Fork(), nTower); Log("tower of yanel");
+        Landmarks(w, rng.Fork()); Log("landmarks");
         SpecialBiomes(w, rng.Fork(), nShape); Log("special biomes");
         PlaceSettlements(w, rng.Fork()); Log("settlements");
+        Cultures(w, rng.Fork()); Log("cultures");
         MountainPasses(w, rng.Fork()); Log("mountain passes");
         WildPois(w, rng.Fork()); Log("wild pois");
+        ScenesWild(w, rng.Fork()); Log("scenes");
         Roads(w, rng.Fork()); Log("roads");
+        ScenesRoads(w, rng.Fork()); Log("road scenes");
         UniqueFlora(w, rng.Fork()); Log("unique flora");
         Decor(w, rng.Fork(), nDensity); Log("decor");
         GuaranteeDensity(w, rng.Fork()); Log("density audit");

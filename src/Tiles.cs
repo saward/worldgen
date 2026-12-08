@@ -61,6 +61,7 @@ public static class T
     public static readonly byte FloorStone  = Reg("stone floor", "#aaa296", "#a19a8e");
     public static readonly byte CaveFloor   = Reg("cave floor", "#5a554d", "#524e46");
     public static readonly byte Courtyard   = Reg("packed earth", "#95805c", "#8c7754");
+    public static readonly byte Adobe       = Reg("sun-baked clay", "#b5854a", "#ac7c42");
 }
 
 /// Features are the object layer: one ushort per tile (0 = none). Trees,
@@ -233,6 +234,17 @@ public static class F
     public static readonly ushort Golem    = Reg("crystal golem", "G", "#9ad8e8");
     public static readonly ushort Troll    = Reg("bridge troll", "T", "#6a8a5a");
     public static readonly ushort Elemental= Reg("magma elemental", "E", "#f06018");
+    public static readonly ushort Dwarf     = Reg("dwarf", "☻", "#d89050");
+    public static readonly ushort HighElf   = Reg("high elf", "☺", "#ead9a0");
+    public static readonly ushort WoodElf   = Reg("wood elf", "☺", "#8fc060");
+    public static readonly ushort Gnome     = Reg("gnome", "☺", "#d8a868");
+    public static readonly ushort Lizardfolk= Reg("lizardfolk", "L", "#aac23a");
+    public static readonly ushort Runestone = Reg("runestone", "∩", "#86a8c8", big: true);
+    public static readonly ushort TreeHome  = Reg("canopy home", "⌂", "#8fae4a", big: true);
+    public static readonly ushort BurrowDoor= Reg("burrow door", "⌂", "#a07848", big: true);
+    public static readonly ushort WallAdobe = Reg("adobe wall", "█", "#c08c50", big: true);
+    public static readonly ushort Totem     = Reg("carved totem", "‡", "#d8cf9a", big: true);
+    public static readonly ushort Hedge     = Reg("ancient hedge", "█", "#3f7a2a", big: true);
 
     // Unique flora species get their looks assigned at generation time; these
     // eight slots are re-skinned per world via the legend the API serves.

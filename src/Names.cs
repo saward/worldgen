@@ -17,7 +17,17 @@ public static class Names
     private static readonly string[] PlantNoun = { "Fern", "Lotus", "Bellflower", "Thistle", "Orchid", "Nightshade", "Reed", "Rose", "Lichen", "Bramble", "Poppy", "Yarrow", "Sage", "Mallow" };
     private static readonly string[] BiomeNoun = { "Reach", "Expanse", "Wilds", "Waste", "March", "Veldt", "Barrens", "Weald", "Fells", "Downs", "Flats", "Heath", "Mire", "Steppe", "Verge" };
 
+    private static readonly string[] DwA = { "Khar", "Dur", "Bal", "Thrum", "Grim", "Bor", "Dval", "Mor", "Thar", "Hjal", "Brun", "Stein", "Orm", "Vond" };
+    private static readonly string[] DwB = { "dun", "gar", "heim", "fast", "delve", "berg", "hold", "deep", "hammar", "grim", "stad", "forge" };
+    private static readonly string[] LizA = { "Ssa", "Zal", "Xil", "Hssi", "Ska", "Ith", "Sla", "Zex", "Ssu", "Kess" };
+    private static readonly string[] LizB = { "thss", "xa", "ssith", "zal", "kesh", "ssa", "xul", "zisk", "shex" };
+    private static readonly string[] GnA = { "Bimble", "Tock", "Fizz", "Wobble", "Nim", "Pip", "Dap", "Trink", "Snug", "Bobbin" };
+    private static readonly string[] GnB = { "wick", "bottom", "burrow", "dell", "thimble", "pocket", "warren", "nook" };
+
     public static string Town(Rng r) => r.Pick(TownA) + r.Pick(TownB);
+    public static string Dwarven(Rng r) => r.Pick(DwA) + r.Pick(DwB);
+    public static string Lizard(Rng r) => r.Pick(LizA) + r.Pick(LizB);
+    public static string Gnomish(Rng r) => r.Pick(GnA) + r.Pick(GnB);
     public static string PassName(Rng r) => r.Chance(0.5f) ? $"{r.Pick(TownA)} Pass" : $"The {r.Pick(Adj)} Pass";
     public static string Goblin(Rng r) => r.Pick(GobA) + r.Pick(GobB);
     public static string Elvish(Rng r) => r.Pick(ElfA) + r.Pick(ElfB);

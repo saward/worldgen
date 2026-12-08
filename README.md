@@ -46,17 +46,48 @@ per seed) runs in stages:
    forests, drowned causeways — and the worked world: ore veins (iron/copper/
    gold), quarries, logging camps, monasteries, apiaries, herb patches,
    windmills, watermills, toll gates, slaver caravans, mercenary companies…
-9. **Roads + mountain passes** — every sizeable range gets a cairn-marked
+   Plus **mini-ruins**: real multi-room BSP floorplans (keeps with courtyards
+   and corner turrets, cloistered abbeys, colonnaded temples, long mead-halls)
+   crossed with a fate — abandoned, overgrown, beast-denned, bandit-held, or
+   flooded — so the same floorplan machinery yields very different walks.
+9. **Scenes** — ensembles of 2–4 POIs placed in deliberate relation, with
+   worn trails and debris between: a watchtower built to eye a goblin fort
+   (arrows and bones in the no-man's-land), a hunter's blind watching a den,
+   goblin tribes of linked camps with totem-marked patrol routes, pilgrim
+   trails of wayshrines leading to a ruined fane — and, once the roads exist,
+   ransacked caravans with the ambushers' lookout still watching from above.
+10. **Roads + mountain passes** — every sizeable range gets a cairn-marked
    goat-trail threaded along its valleys.
    Roads: — A* network between settlements, with bridges (and the odd
    troll), inns, shrines, signposts.
-10. **Decor** — biome flora/fauna scatter with noise-carved clearings, plus
+11. **Decor** — biome flora/fauna scatter with noise-carved clearings, plus
    8 uniquely-named plant species per world, each growing in exactly one grove.
-11. **Density audit** — the Caves-of-Qud rule, enforced: every land region is
+12. **Density audit** — the Caves-of-Qud rule, enforced: every land region is
     topped up to ≥13 POIs (coastal ≥7, open ocean ≥2) from a pool of ~35
     biome-native encounter types, so swamps fill with sunken ruins and marsh
     lights, deserts with buried ruins and nomad camps, tundra with hot springs.
     ~3,400 POIs per world.
+
+## Cultures
+
+Parts of the map belong to someone, and their home regions take their names:
+two **dwarven holds** (gate-terraces carved into mountain faces, runestone
+approaches, and a satellite door the dwarves sealed *from the outside*), a
+**high-elf garden city** (white avenues, moon-well, sentinel outposts), a
+**wood-elf weald** of three linked canopy villages with near-invisible paths,
+a **gnome glade** of burrow-mounds around a shared vegetable patch (plus a
+deep-cellar nobody discusses), and a **lizardfolk city** of sun-baked adobe
+courts around a stepped ziggurat, totems, croc pens and baskers at the
+waterline. All original-flavour folk; region names follow ("The Delvings of
+Kharhammar", "The Sun-Courts of Xilssith").
+
+## Landmarks
+
+A pool of one-off set pieces — fallen colossus (with its hand reaching out of
+the turf a field away), great rift with one rope bridge, sunken city in the
+shallows, world-tree, crater lake with a stone-crowned island, leviathan
+graveyard, giants' ring, obsidian needle, living hedge maze — of which each
+world gets a random 3–5, so no two worlds share a silhouette.
 
 ## The centerpiece
 

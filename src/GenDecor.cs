@@ -222,7 +222,8 @@ public static partial class Gen
                         hist[k] = hist.GetValueOrDefault(k) + 1;
                     }
                 string flavor = hist.OrderByDescending(p => p.Value).First().Key;
-                w.RegionNames[ry * World.RegionsX + rx] = Names.Region(rng, flavor);
+                int ri = ry * World.RegionsX + rx;
+                w.RegionNames[ri] = CultureRegionNames.TryGetValue(ri, out var claimed) ? claimed : Names.Region(rng, flavor);
             }
     }
 }

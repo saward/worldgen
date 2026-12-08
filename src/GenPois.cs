@@ -14,6 +14,7 @@ public static partial class Gen
         Scatter(w, rng, 28, BanditCamp);
         Scatter(w, rng, 64, CaveEntrance);
         Scatter(w, rng, 20, RuinedKeep);
+        Scatter(w, rng, 20, MiniRuinPoi);
         Scatter(w, rng, 26, RuinedTower);
         Scatter(w, rng, 14, AncientTemple);
         Scatter(w, rng, 22, Barrow);
@@ -111,7 +112,7 @@ public static partial class Gen
             Wayshrine, DesertRuin, NomadCamp, JungleIdol, LakeBoat,
             CultistCircle, HarpyRoost, BasiliskRidge, TarPit, GiantSkeleton,
             FallenStar, PetrifiedForest, OreVein, Quarry, LoggingCamp, Apiary,
-            HerbPatch, Windmill, MercCamp,
+            HerbPatch, Windmill, MercCamp, MiniRuinPoi,
         };
         var seaFillers = new PoiDrawer[] { Shipwreck, Islet, Leviathan, FishShoal };
 
