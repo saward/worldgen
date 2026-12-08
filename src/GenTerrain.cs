@@ -62,8 +62,8 @@ public static partial class Gen
                 int i = World.Idx(x, y);
                 float lat = y / (float)H;                       // 0 = north pole-ish
                 float alt = MathF.Max(0, w.Height[i] - sea);
-                float t = 0.10f + lat * 1.0f                    // hot south
-                          + nT.Fbm(x / 800f, y / 800f, 4) * 0.26f
+                float t = 0.06f + lat * 1.08f                   // hot south, cold north,
+                          + nT.Fbm(x / 800f, y / 800f, 4) * 0.26f   // both belts a little wider
                           - alt * 1.15f;
                 // Broad moisture belts: big forests, big deserts, big swamps.
                 float m = 0.50f + nM.Fbm(x / 750f, y / 750f, 4) * 0.72f
@@ -247,6 +247,84 @@ public static partial class Gen
     /// Hand-placed special biomes. Multi-lobed noisy patches, not circles:
     /// each biome sprawls through several overlapping lobes so its outline
     /// reads like geography, not like a stamp.
+    /// Volcanic provinces, Vulcanus-style: two latitudinal belts — one
+    /// sub-arctic, one at the desert's edge — where low-frequency noise
+    /// gates big irregular wastelands of basalt, ash and open lava. The far
+    /// north stays pure snow, the far south pure desert; the transition
+    /// latitudes are where the world burns.
+    public static void VolcanicProvinces(World w, Rng rng, Noise shape)
+    {
+        float LatWeight(int y)
+        {
+            float lat = y / (float)H;
+            float n = (lat - 0.19f) / 0.09f, so = (lat - 0.83f) / 0.09f;
+            return MathF.Max(MathF.Exp(-n * n), MathF.Exp(-so * so));
+        }
+        float Field(int x, int y) => (shape.Fbm(x / 320f + 777f, y / 320f + 777f, 4) + 0.55f) * LatWeight(y);
+
+        // quantile threshold over the weighted field: every seed gets provinces
+        var vals = new List<float>(80_000);
+        var spots = new List<(int x, int y, float f)>();
+        for (int sy = 10; sy < H - 10; sy += 6)
+            for (int sx = 10; sx < W - 10; sx += 6)
+            {
+                if ((w.Flags[World.Idx(sx, sy)] & 1) != 0) continue;
+                float f = Field(sx, sy);
+                if (f > 0.01f) { vals.Add(f); if (f > 0.3f) spots.Add((sx, sy, f)); }
+            }
+        if (vals.Count < 100) return;
+        vals.Sort();
+        float thresh = vals[(int)(vals.Count * 0.955f)];
+        float peak = vals[^1];
+        if (peak - thresh < 0.01f) return;
+
+        Parallel.For(0, H, y =>
+        {
+            for (int x = 0; x < W; x++)
+            {
+                int i = World.Idx(x, y);
+                if ((w.Flags[i] & (1 | 4 | 8 | 16)) != 0) continue;
+                float f = Field(x, y);
+                if (f < thresh) continue;
+                float q = (f - thresh) / (peak - thresh);
+                float detail = shape.Fbm(x / 24f + 55f, y / 24f, 3);
+                byte ter;
+                if (q > 0.42f && detail > 0.20f) { ter = T.Lava; w.Flags[i] |= 1; }
+                else if (q > 0.42f) ter = T.LavaRock;
+                else if (q > 0.16f) ter = detail > 0.08f ? T.Ash : T.LavaRock;
+                else ter = detail > 0.33f ? T.Scorched : T.Ash;
+                w.Terrain[i] = ter;
+                ulong h = Rng.Hash((ulong)x * 48611UL, (ulong)y * 59359UL);
+                ushort feat = F.None;
+                if (ter == T.Ash) feat = h % 41 == 0 ? F.BurntTree : h % 53 == 0 ? F.Bones : h % 47 == 0 ? F.Embers : F.None;
+                else if (ter == T.LavaRock) feat = h % 29 == 0 ? F.Obsidian : h % 43 == 0 ? F.Steam : h % 59 == 0 ? F.RockPile : F.None;
+                else if (ter == T.Scorched) feat = h % 31 == 0 ? F.BurntTree : h % 61 == 0 ? F.DeadTree : F.None;
+                w.Feature[i] = feat;
+            }
+        });
+
+        // name the hearts of the biggest provinces; something lives in the heat
+        spots.Sort((a, b) => b.f.CompareTo(a.f));
+        var named = new List<(int x, int y)>();
+        foreach (var (sx, sy, f) in spots)
+        {
+            if (named.Count >= 4) break;
+            if (f < thresh) break;
+            byte t = w.Ter(sx, sy);
+            if (t != T.Ash && t != T.LavaRock) continue;
+            bool near = false;
+            foreach (var (px, py) in named)
+                if (Math.Abs(px - sx) + Math.Abs(py - sy) < 220) { near = true; break; }
+            if (near) continue;
+            named.Add((sx, sy));
+            PutIfEmpty(w, sx + 1, sy, F.Elemental);
+            PutIfEmpty(w, sx - 2, sy + 1, F.Obsidian);
+            w.Reserve(sx, sy, 4);
+            w.AddPoi("ashland", Names.Region(rng, "volcanic"), sx, sy,
+                "Basalt sheets and drifting ash as far as the haze allows. The ground smokes where it cracks, and something in the heat-shimmer is walking.");
+        }
+    }
+
     public static void SpecialBiomes(World w, Rng rng, Noise shape)
     {
         // Special-biome sites keep their distance from each other.
@@ -264,8 +342,15 @@ public static partial class Gen
         int volcanoes = 3 + rng.Next(2);
         for (int v = 0; v < volcanoes; v++)
         {
-            var (cx, cy) = FindSpot(w, rng, 6000, (x, y) =>
-                w.Height[World.Idx(x, y)] - w.SeaLevel > 0.25f && !w.IsReserved(x, y) && FarFrom(x, y, 240));
+            // a cone rising out of an ash province is the natural order of things
+            var (cx, cy) = FindSpot(w, rng, 4000, (x, y) =>
+            {
+                byte t = w.Ter(x, y);
+                return (t == T.Ash || t == T.LavaRock) && !w.IsReserved(x, y) && FarFrom(x, y, 240);
+            });
+            if (cx < 0)
+                (cx, cy) = FindSpot(w, rng, 6000, (x, y) =>
+                    w.Height[World.Idx(x, y)] - w.SeaLevel > 0.25f && !w.IsReserved(x, y) && FarFrom(x, y, 240));
             if (cx < 0) continue;
             placed.Add((cx, cy));
             DrawVolcano(w, rng, shape, cx, cy);
@@ -464,7 +549,8 @@ public static partial class Gen
     public static bool IsPlainLand(World w, int x, int y)
     {
         byte t = w.Ter(x, y);
-        return !w.IsWater(x, y) && t != T.Mountain && t != T.Snow && t != T.Alpine && t != T.Lava;
+        return !w.IsWater(x, y) && t != T.Mountain && t != T.Snow && t != T.Alpine && t != T.Lava
+            && t != T.Ash && t != T.LavaRock && t != T.Scorched;
     }
 
     public static (int, int) FindSpot(World w, Rng rng, int tries, Func<int, int, bool> ok)

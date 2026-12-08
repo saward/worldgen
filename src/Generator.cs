@@ -34,10 +34,12 @@ public static partial class Gen
         Rivers(w, rng.Fork(), nMeander); Log("rivers");
         Biomes(w, nDither, nPatch); Log("biomes");
         Mosaic(w, nMosaic); Log("mosaic");
+        VolcanicProvinces(w, rng.Fork(), nShape); Log("volcanic provinces");
         TowerOfYanel(w, rng.Fork(), nTower); Log("tower of yanel");
         Landmarks(w, rng.Fork()); Log("landmarks");
         SpecialBiomes(w, rng.Fork(), nShape); Log("special biomes");
         Caves(w, rng.Fork()); Log("caves");
+        OreSeams(w, rng.Fork()); Log("ore seams");
         BuriedHalls(w, rng.Fork()); Log("buried halls");
         RiverLife(w, rng.Fork()); Log("river life");
         CoastLife(w, rng.Fork()); Log("coast life");

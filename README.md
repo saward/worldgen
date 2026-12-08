@@ -26,6 +26,11 @@ per seed) runs in stages:
 4. **Biomes** — Whittaker-style lookup over broad moisture/temperature belts
    (big forests, big deserts), dithered borders, beaches/shores. Wetlands are
    a moisture quantile over the bottomlands — every seed gets real swamps.
+   Two **volcanic belts** — one sub-arctic, one at the desert's edge — where
+   low-frequency noise gates big irregular provinces of basalt, ash and open
+   lava (fumaroles, obsidian diggers, magma elementals), with the actual
+   volcano cones preferring to rise inside them. The far north stays pure
+   snow, the far south pure desert; the transition latitudes burn.
 5. **Mosaic** — open grassland is broken into copses, woods and pocket ponds;
    plains are a patchwork, never a void.
 6. **Special biomes** — volcanoes drawn like the real thing (lobed ash fan

@@ -112,7 +112,7 @@ public static partial class Gen
             Wayshrine, DesertRuin, NomadCamp, JungleIdol, LakeBoat,
             CultistCircle, HarpyRoost, BasiliskRidge, TarPit, GiantSkeleton,
             FallenStar, PetrifiedForest, OreVein, Quarry, LoggingCamp, Apiary,
-            HerbPatch, Windmill, MercCamp, MiniRuinPoi,
+            HerbPatch, Windmill, MercCamp, MiniRuinPoi, FumaroleField, AshDiggers,
         };
         var seaFillers = new PoiDrawer[] { Shipwreck, Leviathan, FishShoal };
 
@@ -144,6 +144,45 @@ public static partial class Gen
     }
 
     // ------------------------------------------------------------ helpers
+
+    private static bool AshGround(World w, int x, int y)
+    {
+        byte t = w.Ter(x, y);
+        return t == T.Ash || t == T.LavaRock || t == T.Scorched;
+    }
+
+    private static bool FumaroleField(World w, Rng rng, int x, int y)
+    {
+        if (!AshGround(w, x, y) || !LandClear(w, x, y, 5)) return false;
+        for (int k = 0; k < 7; k++)
+        {
+            int fx = x + rng.Range(-4, 5), fy = y + rng.Range(-4, 5);
+            if (!AshGround(w, fx, fy) || w.Feat(fx, fy) != F.None) continue;
+            w.SetFeat(fx, fy, rng.Chance(0.7f) ? F.Steam : F.Embers);
+        }
+        PutIfEmpty(w, x, y, F.Steam);
+        PutIfEmpty(w, x + 2, y + 1, F.Bones);
+        w.Reserve(x, y, 5);
+        w.AddPoi("fumaroles", $"the {Names.Adjective(rng)} Vents", x, y,
+            "The ground breathes here, in whistling jets. Birds know better; the bones didn't.");
+        return true;
+    }
+
+    private static bool AshDiggers(World w, Rng rng, int x, int y)
+    {
+        if (!AshGround(w, x, y) || !LandClear(w, x, y, 5)) return false;
+        w.SetFeat(x, y, F.Tent);
+        PutIfEmpty(w, x + 2, y, F.Cart);
+        PutIfEmpty(w, x - 1, y + 1, F.Villager);
+        PutIfEmpty(w, x + 1, y - 2, F.Villager);
+        PutIfEmpty(w, x - 2, y - 1, F.Obsidian);
+        PutIfEmpty(w, x + 2, y + 2, F.Obsidian);
+        PutIfEmpty(w, x, y + 2, F.Campfire);
+        w.Reserve(x, y, 5);
+        w.AddPoi("obsidian diggers", $"{Names.Figure(rng)}'s Claim", x, y,
+            "Prospectors prying volcanic glass out of the flow. Good money, bad air, short careers.");
+        return true;
+    }
 
     /// Discrete sites (camps, towns, ruins) must sit wholly inside one
     /// 128x128 region; only linear things (roads, trails, rivers, rifts,
@@ -1292,27 +1331,75 @@ public static partial class Gen
 
     // ------------------------------------------------------------ resources & industry
 
-    private static readonly (ushort vein, string name, string desc)[] Ores =
+    private static readonly (string name, string desc)[] Ores =
     {
-        (0, "Iron Vein", "Rust-red seams in the rock. Good iron, easy digging."),
-        (0, "Copper Vein", "Green-stained stone; copper near the surface."),
-        (0, "Gold Vein", "A glitter in the scree that bends men's lives."),
+        ("Iron Lode", "Rust-red seams running through the rock. Good iron, easy digging."),
+        ("Copper Lode", "Green-stained stone; copper near the surface."),
+        ("Silver Lode", "Pale threads in the dark rock. Somebody will kill somebody over this."),
+        ("Gold Lode", "A glitter in the scree that bends men's lives."),
     };
+
+    private static bool OreRock(byte t)
+        => t == T.Hills || t == T.Mountain || t == T.Alpine || t == T.Scree || t == T.Badlands || t == T.RockyDesert;
+
+    /// A connected cluster of vein tiles, grown by random walk — ore reads as
+    /// a seam in the rock, not confetti.
+    private static int OreBlob(World w, Rng rng, int x, int y, ushort vein, int size)
+    {
+        var cells = new List<(int x, int y)>();
+        bool Put(int px, int py)
+        {
+            if (!World.In(px, py) || w.IsWater(px, py) || w.IsStructure(px, py)) return false;
+            byte t = w.Ter(px, py);
+            if (t == T.Lava || t == T.CaveFloor) return false;
+            ushort f = w.Feat(px, py);
+            if (f != F.None && f != F.RockPile && f != F.Boulder) return false;
+            w.SetFeat(px, py, vein);
+            cells.Add((px, py));
+            return true;
+        }
+        if (!Put(x, y)) return 0;
+        for (int k = 0; k < size * 6 && cells.Count < size; k++)
+        {
+            var (bx, by) = cells[rng.Next(cells.Count)];
+            int d = rng.Next(4);
+            Put(bx + (d == 0 ? 1 : d == 1 ? -1 : 0), by + (d == 2 ? 1 : d == 3 ? -1 : 0));
+        }
+        return cells.Count;
+    }
 
     private static bool OreVein(World w, Rng rng, int x, int y)
     {
-        byte t = w.Ter(x, y);
-        if (t != T.Hills && t != T.Mountain && t != T.Scree && t != T.Badlands && t != T.RockyDesert) return false;
-        if (w.IsReserved(x, y)) return false;
-        int kind = rng.Next(10);
-        ushort vein = kind < 5 ? F.VeinIron : kind < 8 ? F.VeinCopper : F.VeinGold;
-        var meta = kind < 5 ? Ores[0] : kind < 8 ? Ores[1] : Ores[2];
-        Sprinkle(w, rng, x, y, 3, vein, 4 + rng.Next(4));
+        if (!OreRock(w.Ter(x, y)) || w.IsReserved(x, y)) return false;
+        int kind = rng.Next(12);
+        int ore = kind < 5 ? 0 : kind < 8 ? 1 : kind < 10 ? 2 : 3;
+        ushort vein = ore switch { 0 => F.VeinIron, 1 => F.VeinCopper, 2 => F.VeinSilver, _ => F.VeinGold };
+        int size = ore switch { 0 => 9 + rng.Next(6), 1 => 7 + rng.Next(5), 2 => 6 + rng.Next(4), _ => 5 + rng.Next(3) };
+        if (OreBlob(w, rng, x, y, vein, size) < 4) return false;
+        // half the time the seam surfaces again a little way off
+        if (rng.Chance(0.5f))
+            OreBlob(w, rng, x + rng.Range(-6, 7), y + rng.Range(-6, 7), vein, 3 + rng.Next(3));
         Sprinkle(w, rng, x, y, 3, F.RockPile, 2);
-        if (vein == F.VeinGold && rng.Chance(0.5f)) PutIfEmpty(w, x + 2, y + 1, F.Skeleton); // claim-jumpers
+        if ((vein == F.VeinGold || vein == F.VeinSilver) && rng.Chance(0.5f))
+            PutIfEmpty(w, x + 2, y + 1, F.Skeleton); // claim-jumpers
         w.Reserve(x, y, 5);
-        w.AddPoi("ore vein", meta.name, x, y, meta.desc);
+        w.AddPoi("ore vein", Ores[ore].name, x, y, Ores[ore].desc);
         return true;
+    }
+
+    /// Unmarked seams through the world's rock — the ore you stumble on,
+    /// not the ore on the map.
+    public static void OreSeams(World w, Rng rng)
+    {
+        int placed = 0;
+        for (int tries = 0; tries < 40000 && placed < 70; tries++)
+        {
+            int x = rng.Range(12, W - 12), y = rng.Range(12, H - 12);
+            if (!OreRock(w.Ter(x, y)) || w.IsReserved(x, y)) continue;
+            int kind = rng.Next(12);
+            ushort vein = kind < 6 ? F.VeinIron : kind < 9 ? F.VeinCopper : kind < 11 ? F.VeinSilver : F.VeinGold;
+            if (OreBlob(w, rng, x, y, vein, 5 + rng.Next(7)) >= 3) placed++;
+        }
     }
 
     private static bool Quarry(World w, Rng rng, int x, int y)

@@ -346,19 +346,63 @@ public static partial class Gen
             if (dwarf && StraightClear(w, p.X, p.Y, cur % W, cur / W))
                 CarveGallery(w, rng, p.X, p.Y, cur % W, cur / W);
             else
-                foreach (var c in path) PaintAccess(w, c % W, c / W);
+                CarveDefile(w, path);
             carved++;
         }
         Console.WriteLine($"[gen]   mountain access paths: {carved}");
     }
 
-    private static void PaintAccess(World w, int x, int y)
+    /// The gradient-descent path reads as a surveyor's line; a mountain
+    /// defile should wander. Perpendicular wobble (faded at both ends so it
+    /// still meets the site and the exit), two-to-three tiles wide with
+    /// ragged edges: scree floor, a worn trail line down the middle, and the
+    /// odd widening where the walls step back.
+    private static void CarveDefile(World w, List<int> path)
     {
-        if (w.IsWater(x, y) || w.IsStructure(x, y)) return;
+        ulong seed = Rng.Hash((ulong)path[0], (ulong)path[^1]);
+        float phase = seed % 628 / 100f;
+        float wave = 13f + seed % 9;
+        float amp = 1.8f + (seed >> 8) % 3;
+        int prevOff = 0;
+        for (int i = 0; i < path.Count; i++)
+        {
+            int cx = path[i] % W, cy = path[i] / W;
+            // local direction, smoothed over a few steps
+            int ia = Math.Max(0, i - 3), ib = Math.Min(path.Count - 1, i + 3);
+            float dx = path[ib] % W - path[ia] % W, dy = path[ib] / W - path[ia] / W;
+            float len = MathF.Sqrt(dx * dx + dy * dy);
+            float px = len > 0.01f ? -dy / len : 0, py = len > 0.01f ? dx / len : 0;
+            float fade = MathF.Min(1f, MathF.Min(i, path.Count - 1 - i) / 10f);
+            int off = (int)MathF.Round(MathF.Sin(i / wave * MathF.PI * 2 + phase) * amp * fade);
+            off = Math.Clamp(off, prevOff - 1, prevOff + 1);     // corridor stays connected
+            prevOff = off;
+            int ox = cx + (int)MathF.Round(px * off), oy = cy + (int)MathF.Round(py * off);
+            if (!World.In(ox, oy) || w.IsWater(ox, oy)) { ox = cx; oy = cy; }
+
+            for (int ddy = -1; ddy <= 1; ddy++)
+                for (int ddx = -1; ddx <= 1; ddx++)
+                {
+                    if (ddx != 0 && ddy != 0 &&
+                        Rng.Hash((ulong)(ox + ddx) * 31UL, (ulong)(oy + ddy) * 17UL) % 3 == 0) continue; // ragged corners
+                    PaintAccess(w, ox + ddx, oy + ddy, ddx == 0 && ddy == 0);
+                }
+            // a scree bowl where the walls step back
+            if (Rng.Hash((ulong)i * 977UL, seed) % 23 == 0)
+                for (int ddy = -2; ddy <= 2; ddy++)
+                    for (int ddx = -2; ddx <= 2; ddx++)
+                        if (ddx * ddx + ddy * ddy <= 5) PaintAccess(w, ox + ddx, oy + ddy, false);
+        }
+    }
+
+    private static void PaintAccess(World w, int x, int y, bool center = true)
+    {
+        if (!World.In(x, y) || w.IsWater(x, y) || w.IsStructure(x, y)) return;
         byte t = w.Ter(x, y);
-        if (t == T.CaveFloor || t == T.Trail || t == T.DirtRoad || t == T.StoneRoad) return;
-        w.SetTer(x, y, T.Trail);
+        if (t == T.CaveFloor || t == T.Trail || t == T.DirtRoad || t == T.StoneRoad || t == T.FloorStone) return;
         ushort f = w.Feat(x, y);
+        if (f != F.None && f != F.RockPile && f != F.Boulder)
+        { if (center) w.SetTer(x, y, T.Trail); return; }   // pave under a kept feature only on the line itself
+        w.SetTer(x, y, center ? T.Trail : T.Scree);
         if (f == F.RockPile || f == F.Boulder) w.SetFeat(x, y, F.None);
     }
 
@@ -428,15 +472,23 @@ public static partial class Gen
                 queue.Enqueue(n);
             }
         }
+        // Anything decor put here before the fill — loose rocks, trees,
+        // creatures — would read as embedded in solid stone. It all yields;
+        // only built things, ore seams and marked sites hold their ground.
+        var yields = new HashSet<ushort> {
+            F.RockPile, F.Boulder, F.Eagle, F.MtnGoat, F.SnowPine, F.Pine,
+            F.Shrub, F.DeadTree, F.Wolf, F.Rabbit, F.Deer, F.Moose, F.Flowers,
+        };
         for (int i = 0; i < W * H; i++)
         {
             if (dist[i] < 2) continue;
             int x = i % W, y = i / W;
             ushort f = w.Feature[i];
-            bool minor = f == F.RockPile || f == F.Boulder; // loose-rock decor yields to the massif
-            if ((f != F.None && !minor) || w.IsStructure(x, y)) continue;
+            if ((f != F.None && !yields.Contains(f)) || w.IsStructure(x, y)) continue;
             if ((w.Flags[i] & (1 | 2 | 16)) != 0) continue;
             w.SetFeat(x, y, F.RockWall);
+            // and the ground under the fill is rock, not a snowfield
+            w.SetTer(x, y, T.Mountain);
         }
     }
 }

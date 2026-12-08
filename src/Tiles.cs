@@ -110,6 +110,7 @@ public static class F
     public static readonly ushort VeinIron   = Reg("iron vein", "≡", "#b06040", big: true);
     public static readonly ushort VeinCopper = Reg("copper vein", "≡", "#3fae9c", big: true);
     public static readonly ushort VeinGold   = Reg("gold vein", "≡", "#e8c030", big: true);
+    public static readonly ushort VeinSilver = Reg("silver vein", "≡", "#ccd6de", big: true);
     public static readonly ushort Windmill   = Reg("windmill", "✳", "#d8cfc0", big: true);
     public static readonly ushort Waterwheel = Reg("waterwheel", "O", "#7a5a30", big: true);
     public static readonly ushort Cage       = Reg("iron cage", "#", "#9aa2ac");
@@ -253,6 +254,7 @@ public static class F
     public static readonly ushort SaltPile  = Reg("salt heap", "≡", "#f0efe8", big: true);
     public static readonly ushort WhaleBone = Reg("whalebone arch", "∩", "#e8e4d6", big: true);
     public static readonly ushort YanianWall = Reg("yanian wall", "█", "#5a5666", big: true);
+    public static readonly ushort Obsidian  = Reg("obsidian shards", "♦", "#3a3242", big: true);
 
     // Unique flora species get their looks assigned at generation time; these
     // eight slots are re-skinned per world via the legend the API serves.

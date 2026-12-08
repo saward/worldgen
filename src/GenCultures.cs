@@ -83,8 +83,8 @@ public static partial class Gen
                     PutIfEmpty(w, x + 2, y, F.Runestone);
                 }
             }
-            Sprinkle(w, rng, cx - 12, cy - 6, 4, F.VeinIron, 2);
-            Sprinkle(w, rng, cx + 12, cy + 2, 4, F.VeinGold, 1);
+            OreBlob(w, rng, cx - 12, cy - 6, F.VeinIron, 8);
+            OreBlob(w, rng, cx + 12, cy + 2, F.VeinGold, 5);
             w.Reserve(cx, cy, 15);
             w.AddPoi("dwarven hold", $"{name}", cx, cy,
                 "A gate cut into the living rock. Forges ring on the terrace; the city is below.");
