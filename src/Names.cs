@@ -18,6 +18,7 @@ public static class Names
     private static readonly string[] BiomeNoun = { "Reach", "Expanse", "Wilds", "Waste", "March", "Veldt", "Barrens", "Weald", "Fells", "Downs", "Flats", "Heath", "Mire", "Steppe", "Verge" };
 
     public static string Town(Rng r) => r.Pick(TownA) + r.Pick(TownB);
+    public static string PassName(Rng r) => r.Chance(0.5f) ? $"{r.Pick(TownA)} Pass" : $"The {r.Pick(Adj)} Pass";
     public static string Goblin(Rng r) => r.Pick(GobA) + r.Pick(GobB);
     public static string Elvish(Rng r) => r.Pick(ElfA) + r.Pick(ElfB);
     public static string Adjective(Rng r) => r.Pick(Adj);

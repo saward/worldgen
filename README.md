@@ -23,23 +23,40 @@ per seed) runs in stages:
    seed gets ~half land.
 2. **Climate** — latitude + altitude + noise → temperature/moisture fields.
 3. **Rivers** — droplet tracing with carving and ponds; narrow on purpose.
-4. **Biomes** — Whittaker-style lookup with dithered borders, beaches/shores.
-5. **Special biomes** — volcanoes with lava flows, blighted land, feywoods,
-   crystal fields, fungal forests.
-6. **Settlements** — walled cities (keep, temple, market, smithy, housing),
+4. **Biomes** — Whittaker-style lookup over broad moisture/temperature belts
+   (big forests, big deserts), dithered borders, beaches/shores.
+5. **Mosaic** — open grassland is broken into copses, woods and pocket ponds;
+   plains are a patchwork, never a void.
+6. **Special biomes** — volcanoes drawn like the real thing (lobed ash fan
+   skewed downwind, radiating lava-flow fingers, fumaroles), blighted land,
+   feywoods, crystal fields, fungal forests — organic patches with enforced
+   spacing, never overlapping circles.
+7. **Settlements** — walled cities (keep, temple, market, smithy, housing),
    towns, villages, fishing villages with docks; all with furnished interiors,
    farms and pasture outside.
-7. **Wilderness POIs** — goblin camps, orc forts, bandit camps, caves (bear/
+8. **Wilderness POIs** — goblin camps, orc forts, bandit camps, caves (bear/
    goblin/spider/crystal/bat), mines, ruined keeps/towers/temples, barrows,
    stone circles, druid groves, pixie rings, witch huts, wizard towers,
    hermitages, battlefields, wolf dens, spider nests, dragon lairs, oases,
-   shipwrecks, lighthouses, graveyards, obelisks…
-8. **Roads** — A* network between settlements, with bridges (and the odd
+   shipwrecks, lighthouses, graveyards, obelisks, beast dens, trapper camps,
+   charcoal burners, watchtowers, flower fields, ponds, ruined villages,
+   ruined cities (with squatters), necromancer towers with grave-territories,
+   cultist circles, harpy roosts, wyvern eyries, basilisk galleries (statues
+   mid-scream), tar pits, colossal skeletons, starfall craters, petrified
+   forests, drowned causeways — and the worked world: ore veins (iron/copper/
+   gold), quarries, logging camps, monasteries, apiaries, herb patches,
+   windmills, watermills, toll gates, slaver caravans, mercenary companies…
+9. **Roads + mountain passes** — every sizeable range gets a cairn-marked
+   goat-trail threaded along its valleys.
+   Roads: — A* network between settlements, with bridges (and the odd
    troll), inns, shrines, signposts.
-9. **Decor** — biome flora/fauna scatter with noise-carved clearings, plus
+10. **Decor** — biome flora/fauna scatter with noise-carved clearings, plus
    8 uniquely-named plant species per world, each growing in exactly one grove.
-10. **Density audit** — every land region is topped up to ≥2 POIs, every ocean
-    region to ≥1 (islets, wrecks, leviathan sightings). ~750 POIs per world.
+11. **Density audit** — the Caves-of-Qud rule, enforced: every land region is
+    topped up to ≥13 POIs (coastal ≥7, open ocean ≥2) from a pool of ~35
+    biome-native encounter types, so swamps fill with sunken ruins and marsh
+    lights, deserts with buried ruins and nomad camps, tundra with hot springs.
+    ~3,400 POIs per world.
 
 ## API
 

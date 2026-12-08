@@ -44,6 +44,7 @@ public static class T
     public static readonly byte Ash         = Reg("ash field", "#5c5750", "#544f48", detail: ".", dc: 0.15f);
     public static readonly byte LavaRock    = Reg("lava rock", "#3c3330", "#443a36");
     public static readonly byte Lava        = Reg("lava", "#e8601e", "#f07828", detail: "≈", dc: 0.25f);
+    public static readonly byte Tar         = Reg("tar pit", "#17150f", "#1d1a12", true);
     public static readonly byte Scorched    = Reg("scorched earth", "#4c3c30", "#44352a");
     public static readonly byte Blight      = Reg("blighted ground", "#5e4a6e", "#564264");
     public static readonly byte FeyGrass    = Reg("feywild grass", "#3fae8c", "#38a684", detail: "\"", dc: 0.25f);
@@ -53,6 +54,7 @@ public static class T
     public static readonly byte Pasture     = Reg("pasture", "#6fa455", "#679c4e", detail: "\"", dc: 0.2f);
     public static readonly byte DirtRoad    = Reg("dirt road", "#9b7e53", "#93764c");
     public static readonly byte StoneRoad   = Reg("cobbled road", "#9a9a92", "#90908a");
+    public static readonly byte Trail       = Reg("goat trail", "#8d7f63", "#857758", detail: "∙", dc: 0.12f);
     public static readonly byte BridgeWood  = Reg("wooden bridge", "#8a6a3a", "#815f34");
     public static readonly byte BridgeStone = Reg("stone bridge", "#8f8f88", "#86867f");
     public static readonly byte FloorWood   = Reg("wooden floor", "#a3763f", "#9a6e3a");
@@ -100,6 +102,16 @@ public static class F
     public static readonly ushort Crops      = Reg("crops", "∥", "#8fb040", big: true);
     public static readonly ushort FruitTree  = Reg("fruit tree", "♣", "#7fb040", big: true);
     public static readonly ushort Lilypad    = Reg("lilypads", "○", "#4a9a5a");
+    public static readonly ushort Stump      = Reg("tree stump", "∙", "#8a6a44");
+    public static readonly ushort Beehive    = Reg("beehive", "⌂", "#c8a040");
+    public static readonly ushort Herbs      = Reg("healing herbs", "\"", "#58d858");
+    public static readonly ushort StoneTree  = Reg("petrified tree", "†", "#9a9a94", big: true);
+    public static readonly ushort VeinIron   = Reg("iron vein", "≡", "#b06040", big: true);
+    public static readonly ushort VeinCopper = Reg("copper vein", "≡", "#3fae9c", big: true);
+    public static readonly ushort VeinGold   = Reg("gold vein", "≡", "#e8c030", big: true);
+    public static readonly ushort Windmill   = Reg("windmill", "✳", "#d8cfc0", big: true);
+    public static readonly ushort Waterwheel = Reg("waterwheel", "O", "#7a5a30", big: true);
+    public static readonly ushort Cage       = Reg("iron cage", "#", "#9aa2ac");
     public static readonly ushort Embers     = Reg("smouldering embers", "·", "#f08030");
 
     // ---- rocks & remains ----
@@ -188,6 +200,8 @@ public static class F
     public static readonly ushort Spider   = Reg("giant spider", "S", "#3a3a44");
     public static readonly ushort Vulture  = Reg("vulture", "v", "#7a6a5a");
 
+    public static readonly ushort Hunter   = Reg("trapper", "☺", "#c8a878");
+    public static readonly ushort WoodPile = Reg("stacked timber", "≡", "#8a6a3a", big: true);
     public static readonly ushort Villager = Reg("villager", "☺", "#e8d8b0");
     public static readonly ushort Guard    = Reg("guard", "☻", "#b8c4d0");
     public static readonly ushort Noble    = Reg("noble", "☺", "#c080d8");
@@ -202,8 +216,15 @@ public static class F
     public static readonly ushort GoblinChief = Reg("goblin chief", "G", "#3a8a3a");
     public static readonly ushort Orc      = Reg("orc", "o", "#5a7a2a");
     public static readonly ushort OrcBrute = Reg("orc brute", "O", "#4a6a22");
+    public static readonly ushort Necromancer = Reg("necromancer", "☻", "#8a4ae8");
+    public static readonly ushort Cultist  = Reg("cultist", "☻", "#b03060");
+    public static readonly ushort Merc     = Reg("sellsword", "☻", "#d8b040");
+    public static readonly ushort Harpy    = Reg("harpy", "Y", "#c8a878");
+    public static readonly ushort Wyvern   = Reg("wyvern", "D", "#3a8a4a");
+    public static readonly ushort Basilisk = Reg("basilisk", "ß", "#6a8a4a");
     public static readonly ushort Skeleton = Reg("restless skeleton", "z", "#e0dcc8");
     public static readonly ushort Ghoul    = Reg("ghoul", "z", "#7a9a6a");
+    public static readonly ushort Steam    = Reg("steam vent", "°", "#d8ecf2");
     public static readonly ushort Wisp     = Reg("will-o-wisp", "°", "#9af0e8");
     public static readonly ushort Pixie    = Reg("pixie", "♪", "#f090d8");
     public static readonly ushort Unicorn  = Reg("unicorn", "U", "#f0ecf8");

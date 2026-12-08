@@ -62,11 +62,12 @@ public static partial class Gen
                 int i = World.Idx(x, y);
                 float lat = y / (float)H;                       // 0 = north pole-ish
                 float alt = MathF.Max(0, w.Height[i] - sea);
-                float t = 0.12f + lat * 0.95f                   // hot south
-                          + nT.Fbm(x / 600f, y / 600f, 4) * 0.18f
+                float t = 0.10f + lat * 1.0f                    // hot south
+                          + nT.Fbm(x / 800f, y / 800f, 4) * 0.26f
                           - alt * 1.15f;
-                float m = 0.5f + nM.Fbm(x / 520f, y / 520f, 4) * 0.55f
-                          + nM.Fbm(x / 110f + 9f, y / 110f, 3) * 0.18f;
+                // Broad moisture belts: big forests, big deserts, big swamps.
+                float m = 0.50f + nM.Fbm(x / 750f, y / 750f, 4) * 0.72f
+                          + nM.Fbm(x / 140f + 9f, y / 140f, 3) * 0.16f;
                 w.Temp[i] = Math.Clamp(t, 0f, 1f);
                 w.Moist[i] = Math.Clamp(m, 0f, 1f);
             }
@@ -169,15 +170,15 @@ public static partial class Gen
                 else if (rel > 0.36f) ter = t < 0.4f ? T.Alpine : T.Mountain;
                 else if (rel > 0.30f) ter = pv > 0.15f ? T.Scree : T.Hills;
                 else if (t < 0.14f) ter = m > 0.6f ? T.Ice : T.Snow;
-                else if (t < 0.26f) ter = m > 0.55f ? T.Taiga : T.Tundra;
-                else if (t > 0.74f && m < 0.26f) ter = T.Sand;
-                else if (t > 0.70f && m < 0.38f) ter = pv > 0.2f ? T.Badlands : T.RockyDesert;
-                else if (t > 0.68f && m > 0.72f) ter = T.Jungle;
-                else if (m > 0.78f && t > 0.32f && rel < 0.08f) ter = pv > 0f ? T.Swamp : T.Marsh;
-                else if (m > 0.62f) ter = m > 0.7f ? T.DenseForest : T.Forest;
-                else if (m > 0.47f) ter = pv > 0.25f ? T.Forest : (t > 0.6f ? T.Grass : T.Meadow);
-                else if (t > 0.62f && m < 0.42f) ter = T.Savanna;
-                else if (m < 0.36f) ter = T.Shrubland;
+                else if (t < 0.26f) ter = m > 0.52f ? T.Taiga : T.Tundra;
+                else if (t > 0.72f && m < 0.30f) ter = T.Sand;
+                else if (t > 0.68f && m < 0.40f) ter = pv > 0.2f ? T.Badlands : T.RockyDesert;
+                else if (t > 0.64f && m > 0.62f) ter = T.Jungle;
+                else if (m > 0.74f && t > 0.30f && rel < 0.09f) ter = pv > 0f ? T.Swamp : T.Marsh;
+                else if (m > 0.52f) ter = m > 0.64f ? T.DenseForest : T.Forest;
+                else if (m > 0.40f) ter = pv > 0.1f ? T.Forest : (t > 0.6f ? T.Grass : T.Meadow);
+                else if (t > 0.60f && m < 0.36f) ter = T.Savanna;
+                else if (m < 0.32f) ter = T.Shrubland;
                 else ter = pv > 0.3f ? T.Meadow : T.Grass;
 
                 w.Terrain[i] = ter;
@@ -222,106 +223,187 @@ public static partial class Gen
         });
     }
 
-    /// Hand-placed special biomes: one circle of weird is worth a thousand
-    /// tiles of plain forest. Each overlays terrain and seeds its own flavour.
+    /// Hand-placed special biomes. Multi-lobed noisy patches, not circles:
+    /// each biome sprawls through several overlapping lobes so its outline
+    /// reads like geography, not like a stamp.
     public static void SpecialBiomes(World w, Rng rng, Noise shape)
     {
-        // Volcanic fields
-        int volcanoes = 2 + rng.Next(3);
+        // Special-biome sites keep their distance from each other.
+        var placed = new List<(int x, int y)>();
+        bool FarFrom(int x, int y, int minD)
+        {
+            foreach (var (px, py) in placed)
+                if ((long)(px - x) * (px - x) + (long)(py - y) * (py - y) < (long)minD * minD) return false;
+            return true;
+        }
+
+        // Volcanoes: a cone with radiating lava-flow fingers down the old
+        // drainage lines, and an ash fan skewed by the prevailing wind.
+        // Nothing about a real stratovolcano is circular from above.
+        int volcanoes = 3 + rng.Next(2);
         for (int v = 0; v < volcanoes; v++)
         {
-            var (cx, cy) = FindSpot(w, rng, 4000, (x, y) =>
-                w.Height[World.Idx(x, y)] - w.SeaLevel > 0.25f && !w.IsReserved(x, y));
+            var (cx, cy) = FindSpot(w, rng, 6000, (x, y) =>
+                w.Height[World.Idx(x, y)] - w.SeaLevel > 0.25f && !w.IsReserved(x, y) && FarFrom(x, y, 240));
             if (cx < 0) continue;
-            string name = Names.Region(rng, "volcanic");
-            Overlay(w, shape, cx, cy, 26, (x, y, d, n) =>
-            {
-                int i = World.Idx(x, y);
-                if ((w.Flags[i] & 1) != 0) return;
-                float e = d + n * 6f;
-                if (e < 3) { w.Terrain[i] = T.Lava; w.Flags[i] |= 1; }
-                else if (e < 8) w.Terrain[i] = T.LavaRock;
-                else if (e < 19) w.Terrain[i] = T.Ash;
-                else w.Terrain[i] = T.Scorched;
-            });
-            // Lava trickles downhill from the caldera.
-            for (int s = 0; s < 3; s++) LavaFlow(w, rng, cx, cy);
-            w.AddPoi("volcano", name, cx, cy, "An active volcano. The air shimmers.");
-            w.Reserve(cx, cy, 6);
+            placed.Add((cx, cy));
+            DrawVolcano(w, rng, shape, cx, cy);
+            w.AddPoi("volcano", Names.Region(rng, "volcanic"), cx, cy, "An active volcano. The air shimmers.");
+            w.Reserve(cx, cy, 8);
         }
 
         // Blighted land
-        int blights = 1 + rng.Next(2);
-        for (int v = 0; v < blights; v++)
+        for (int v = 0; v < 2 + rng.Next(2); v++)
         {
-            var (cx, cy) = FindSpot(w, rng, 4000, (x, y) =>
-                IsPlainLand(w, x, y) && !w.IsReserved(x, y));
+            var (cx, cy) = FindSpot(w, rng, 4000, (x, y) => IsPlainLand(w, x, y) && !w.IsReserved(x, y) && FarFrom(x, y, 110));
             if (cx < 0) continue;
-            Overlay(w, shape, cx, cy, 20, (x, y, d, n) =>
+            OrganicPatch(w, rng, shape, cx, cy, 20, 4, (x, y) =>
             {
                 int i = World.Idx(x, y);
-                if ((w.Flags[i] & 1) != 0) return;
-                if (d + n * 5f < 18) w.Terrain[i] = T.Blight;
+                if ((w.Flags[i] & 1) == 0 && IsPlainLand(w, x, y)) w.Terrain[i] = T.Blight;
             });
+            placed.Add((cx, cy));
             w.AddPoi("blight", $"Blight of {Names.Figure(rng)}", cx, cy, "The land here is wrong. Nothing wholesome grows.");
         }
 
         // Feywood
-        int feys = 2 + rng.Next(2);
-        for (int v = 0; v < feys; v++)
+        for (int v = 0; v < 3 + rng.Next(2); v++)
         {
             var (cx, cy) = FindSpot(w, rng, 5000, (x, y) =>
             {
                 byte t = w.Ter(x, y);
-                return (t == T.Forest || t == T.DenseForest || t == T.Meadow) && !w.IsReserved(x, y);
+                return (t == T.Forest || t == T.DenseForest || t == T.Meadow) && !w.IsReserved(x, y) && FarFrom(x, y, 110);
             });
             if (cx < 0) continue;
-            Overlay(w, shape, cx, cy, 19, (x, y, d, n) =>
+            OrganicPatch(w, rng, shape, cx, cy, 22, 4, (x, y) =>
             {
                 int i = World.Idx(x, y);
-                if ((w.Flags[i] & 1) != 0) return;
-                if (d + n * 5f < 17) w.Terrain[i] = T.FeyGrass;
+                if ((w.Flags[i] & 1) == 0 && IsPlainLand(w, x, y)) w.Terrain[i] = T.FeyGrass;
             });
+            placed.Add((cx, cy));
             w.AddPoi("feywood", Names.Elvish(rng), cx, cy, "A wood where the light falls strangely. The fair folk are near.");
         }
 
         // Crystal fields
-        int crys = 1 + rng.Next(2);
-        for (int v = 0; v < crys; v++)
+        for (int v = 0; v < 2 + rng.Next(2); v++)
         {
             var (cx, cy) = FindSpot(w, rng, 4000, (x, y) =>
             {
                 byte t = w.Ter(x, y);
-                return (t == T.Tundra || t == T.Hills || t == T.Scree || t == T.Alpine) && !w.IsReserved(x, y);
+                return (t == T.Tundra || t == T.Hills || t == T.Scree || t == T.Alpine) && !w.IsReserved(x, y) && FarFrom(x, y, 110);
             });
             if (cx < 0) continue;
-            Overlay(w, shape, cx, cy, 13, (x, y, d, n) =>
+            OrganicPatch(w, rng, shape, cx, cy, 14, 3, (x, y) =>
             {
                 int i = World.Idx(x, y);
-                if ((w.Flags[i] & 1) != 0) return;
-                if (d + n * 4f < 11) w.Terrain[i] = T.CrystalFld;
+                if ((w.Flags[i] & 1) == 0) w.Terrain[i] = T.CrystalFld;
             });
+            placed.Add((cx, cy));
             w.AddPoi("crystal", $"The {Names.Adjective(rng)} Shards", cx, cy, "Crystal spires hum at a pitch just below hearing.");
         }
 
         // Fungal forests
-        int shrooms = 1 + rng.Next(2);
-        for (int v = 0; v < shrooms; v++)
+        for (int v = 0; v < 2 + rng.Next(2); v++)
         {
             var (cx, cy) = FindSpot(w, rng, 4000, (x, y) =>
             {
                 byte t = w.Ter(x, y);
-                return (t == T.Swamp || t == T.Marsh || t == T.DenseForest) && !w.IsReserved(x, y);
+                return (t == T.Swamp || t == T.Marsh || t == T.DenseForest) && !w.IsReserved(x, y) && FarFrom(x, y, 110);
             });
             if (cx < 0) continue;
-            Overlay(w, shape, cx, cy, 15, (x, y, d, n) =>
+            OrganicPatch(w, rng, shape, cx, cy, 17, 4, (x, y) =>
             {
                 int i = World.Idx(x, y);
-                if ((w.Flags[i] & 1) != 0) return;
-                if (d + n * 4f < 13) w.Terrain[i] = T.MushSoil;
+                if ((w.Flags[i] & 1) == 0 && IsPlainLand(w, x, y)) w.Terrain[i] = T.MushSoil;
             });
+            placed.Add((cx, cy));
             w.AddPoi("fungal", $"The {Names.Adjective(rng)} Sporewood", cx, cy, "Towercaps the size of oaks. Spores drift like snow.");
         }
+    }
+
+    /// Paint a sprawling patch as a chain of noisy lobes random-walked from
+    /// the seed point.
+    private static void OrganicPatch(World w, Rng rng, Noise shape, int cx, int cy, int baseR, int lobes, Action<int, int> paint)
+    {
+        int x = cx, y = cy;
+        for (int l = 0; l < lobes; l++)
+        {
+            int r = (int)(baseR * (0.55f + rng.Float() * 0.5f));
+            for (int yy = Math.Max(0, y - r); yy <= Math.Min(H - 1, y + r); yy++)
+                for (int xx = Math.Max(0, x - r); xx <= Math.Min(W - 1, x + r); xx++)
+                {
+                    float d = MathF.Sqrt((xx - x) * (xx - x) + (yy - y) * (yy - y)) / r;
+                    if (d + shape.At(xx / 14f, yy / 14f) * 0.55f < 0.95f) paint(xx, yy);
+                }
+            double ang = rng.Double() * Math.PI * 2;
+            x += (int)(Math.Cos(ang) * r * 0.9);
+            y += (int)(Math.Sin(ang) * r * 0.9);
+            if (!World.In(x, y)) break;
+        }
+    }
+
+    private static void DrawVolcano(World w, Rng rng, Noise shape, int cx, int cy)
+    {
+        float wind = (float)(rng.Double() * Math.PI * 2);
+        float ox = rng.Float() * 40f, oy = rng.Float() * 40f;
+        const int R = 36;
+
+        // Lobed outline + downwind ash fan.
+        for (int y = Math.Max(0, cy - R); y <= Math.Min(H - 1, cy + R); y++)
+            for (int x = Math.Max(0, cx - R); x <= Math.Min(W - 1, cx + R); x++)
+            {
+                int i = World.Idx(x, y);
+                if ((w.Flags[i] & 1) != 0) continue;
+                float dx = x - cx, dy = y - cy;
+                float d = MathF.Sqrt(dx * dx + dy * dy);
+                if (d > R) continue;
+                float th = MathF.Atan2(dy, dx);
+                float lobes = shape.At(MathF.Cos(th) * 2.3f + ox, MathF.Sin(th) * 2.3f + oy);
+                float detail = shape.At(MathF.Cos(th) * 5.1f + ox + 9f, MathF.Sin(th) * 5.1f + oy);
+                float fan = 1f + 0.55f * MathF.Max(0f, MathF.Cos(th - wind));
+                float rAsh = 17f * (1f + 0.40f * lobes + 0.18f * detail) * fan;
+                float rRock = 7.2f * (1f + 0.55f * detail);
+                float rScorch = rAsh + 3.5f + 2.5f * detail;
+                if (d < 2.6f) { w.Terrain[i] = T.Lava; w.Flags[i] |= 1; }
+                else if (d < rRock) w.Terrain[i] = T.LavaRock;
+                else if (d < rAsh) w.Terrain[i] = T.Ash;
+                else if (d < rScorch) w.Terrain[i] = T.Scorched;
+            }
+
+        // Radiating flow fingers: old lava following the drainage, a few
+        // still glowing at the tip. This is the starfish.
+        int rays = 5 + rng.Next(4);
+        for (int rr = 0; rr < rays; rr++)
+        {
+            float th = rr * MathF.Tau / rays + (rng.Float() - 0.5f) * 0.6f;
+            int len = 13 + rng.Next(15);
+            bool live = rng.Chance(0.45f);
+            float fx = cx, fy = cy;
+            for (int st = 0; st < len; st++)
+            {
+                th += (rng.Float() - 0.5f) * 0.24f;
+                fx += MathF.Cos(th); fy += MathF.Sin(th);
+                int px = (int)fx, py = (int)fy;
+                int wdt = st < len / 2 ? 1 : 0;
+                for (int by = -wdt; by <= wdt; by++)
+                    for (int bx = -wdt; bx <= wdt; bx++)
+                    {
+                        int qx = px + bx, qy = py + by;
+                        if (!World.In(qx, qy)) continue;
+                        int qi = World.Idx(qx, qy);
+                        if ((w.Flags[qi] & 1) != 0) continue;
+                        if (live && st > len * 0.62f && bx == 0 && by == 0)
+                        { w.Terrain[qi] = T.Lava; w.Flags[qi] |= 1; }
+                        else w.Terrain[qi] = T.LavaRock;
+                    }
+            }
+        }
+
+        // Fumaroles, embers, something living in the heat.
+        Sprinkle(w, rng, cx, cy, 8, F.Steam, 5);
+        Sprinkle(w, rng, cx, cy, 14, F.Embers, 6);
+        Sprinkle(w, rng, cx, cy, 6, F.Elemental, 1 + rng.Next(2));
+        Sprinkle(w, rng, cx, cy, 16, F.Bones, 3);
     }
 
     private static void LavaFlow(World w, Rng rng, int x, int y)

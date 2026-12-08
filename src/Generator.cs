@@ -24,6 +24,7 @@ public static partial class Gen
         var nMeander = new Noise(rng.NextU64());
         var nShape = new Noise(rng.NextU64());
         var nDensity = new Noise(rng.NextU64());
+        var nMosaic = new Noise(rng.NextU64());
 
         void Log(string stage) => Console.WriteLine($"[gen] {stage,-18} {sw.ElapsedMilliseconds,6} ms");
 
@@ -31,8 +32,10 @@ public static partial class Gen
         Climate(w, nT, nM); Log("climate");
         Rivers(w, rng.Fork(), nMeander); Log("rivers");
         Biomes(w, nDither, nPatch); Log("biomes");
+        Mosaic(w, nMosaic); Log("mosaic");
         SpecialBiomes(w, rng.Fork(), nShape); Log("special biomes");
         PlaceSettlements(w, rng.Fork()); Log("settlements");
+        MountainPasses(w, rng.Fork()); Log("mountain passes");
         WildPois(w, rng.Fork()); Log("wild pois");
         Roads(w, rng.Fork()); Log("roads");
         UniqueFlora(w, rng.Fork()); Log("unique flora");

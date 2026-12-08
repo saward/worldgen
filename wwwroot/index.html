@@ -208,13 +208,16 @@ function draw() {
   if (s < 7 && info.pois) {
     cx2d.font = '10px ui-monospace, monospace';
     cx2d.textAlign = 'left';
+    const majorOnly = s < 1.4;
     for (const p of info.pois) {
+      if (majorOnly && !MAJOR.has(p.type)) continue;
       const px = (p.x - cam.x) * s + W / 2, py = (p.y - cam.y) * s + H / 2;
       if (px < -20 || py < -20 || px > W + 20 || py > H + 20) continue;
+      const ms = s >= 3 ? 3 : 2;
       cx2d.fillStyle = '#000000aa';
-      cx2d.fillRect(px - 3, py - 3, 6, 6);
+      cx2d.fillRect(px - ms - 1, py - ms - 1, ms * 2 + 2, ms * 2 + 2);
       cx2d.fillStyle = markerColor(p.type);
-      cx2d.fillRect(px - 2, py - 2, 4, 4);
+      cx2d.fillRect(px - ms, py - ms, ms * 2, ms * 2);
       if (s >= 2.5 && (p.type === 'city' || p.type === 'town' || p.type === 'volcano')) {
         cx2d.fillStyle = '#e8e2d0';
         cx2d.fillText(p.name, px + 5, py + 3);
@@ -234,11 +237,16 @@ function draw() {
   }
 }
 
+const MAJOR = new Set(['city','town','village','fishing village','volcano','feywood','blight','crystal','fungal','dragon lair','mountain pass','orc fort','ruined keep','ruined city','necromancer tower','monastery']);
 function markerColor(t) {
   if (t === 'city') return '#ffd040';
   if (t === 'town') return '#ffb060';
   if (t === 'village' || t === 'fishing village') return '#d0c080';
-  if (t === 'goblin camp' || t === 'orc fort' || t === 'bandit camp') return '#ff5050';
+  if (t === 'goblin camp' || t === 'orc fort' || t === 'bandit camp' || t === 'cultist circle' ||
+      t === 'slaver caravan' || t === 'harpy roost' || t === 'basilisk ridge' || t === 'wyvern eyrie' ||
+      t === 'necromancer tower') return '#ff5050';
+  if (t === 'ore vein' || t === 'quarry' || t === 'logging camp' || t === 'apiary' || t === 'herb patch' ||
+      t === 'windmill' || t === 'watermill' || t === 'mine') return '#c8b068';
   if (t === 'dragon lair' || t === 'volcano') return '#ff3020';
   if (t === 'feywood' || t === 'pixie ring' || t === 'druid grove') return '#50ffb0';
   if (t === 'cave' || t === 'mine' || t === 'barrow') return '#b090ff';
@@ -292,7 +300,7 @@ function updateHover() {
   }
   let html = `<div class="r">${rn} · ${tx},${ty}</div><div>${ter.name}</div>`;
   if (feat && feat.name) html += `<div class="f">${feat.glyph} ${feat.name}</div>`;
-  if (near && nd < 24) html += `<div class="p">◆ ${near.name}</div><div class="d" style="color:#8b949e;font-size:11px">${near.desc}</div>`;
+  if (near && nd < 16) html += `<div class="p">◆ ${near.name}</div><div class="d" style="color:#8b949e;font-size:11px">${near.desc}</div>`;
   tip.innerHTML = html;
   tip.style.display = 'block';
   tip.style.left = Math.min(innerWidth - 580, mouse.x + 14) + 'px';
@@ -312,10 +320,10 @@ function buildSide() {
   function render() {
     const q = filter.value.toLowerCase();
     const ps = info.pois.filter(p => !q || p.name.toLowerCase().includes(q) || p.type.toLowerCase().includes(q));
-    list.innerHTML = ps.slice(0, 400).map((p, i) =>
+    list.innerHTML = ps.slice(0, 900).map((p, i) =>
       `<div class="poi" data-x="${p.x}" data-y="${p.y}">
          <div class="t">${p.type}</div><div>${p.name}</div><div class="d">${p.desc}</div>
-       </div>`).join('') + (ps.length > 400 ? `<div class="poi d">…and ${ps.length - 400} more</div>` : '');
+       </div>`).join('') + (ps.length > 900 ? `<div class="poi d">…and ${ps.length - 900} more</div>` : '');
   }
   filter.oninput = render;
   list.onclick = e => {

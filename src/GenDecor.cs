@@ -54,17 +54,19 @@ public static partial class Gen
                 }
                 else if (t == T.Grass || t == T.Meadow)
                 {
-                    if (roll < 0.015f) w.Feature[i] = F.Oak;
-                    else if (roll < 0.035f) w.Feature[i] = F.Shrub;
-                    else if (roll < 0.055f && t == T.Meadow) w.Feature[i] = F.Flowers;
-                    else if (roll < 0.06f) w.Feature[i] = F.BerryBush;
-                    else if (roll < 0.0635f) w.Feature[i] = rng.Pick(PlainsFauna);
+                    if (roll < 0.030f + d * 0.03f) w.Feature[i] = rng.Chance(0.8f) ? F.Oak : F.Birch;
+                    else if (roll < 0.062f) w.Feature[i] = F.Shrub;
+                    else if (roll < 0.088f && t == T.Meadow) w.Feature[i] = F.Flowers;
+                    else if (roll < 0.095f) w.Feature[i] = F.BerryBush;
+                    else if (roll < 0.100f) w.Feature[i] = F.Boulder;
+                    else if (roll < 0.105f) w.Feature[i] = rng.Pick(PlainsFauna);
                 }
                 else if (t == T.Savanna)
                 {
-                    if (roll < 0.02f) w.Feature[i] = F.Shrub;
-                    else if (roll < 0.025f) w.Feature[i] = F.DeadTree;
-                    else if (roll < 0.028f) w.Feature[i] = rng.Chance(0.5f) ? F.Deer : F.Vulture;
+                    if (roll < 0.035f) w.Feature[i] = F.Shrub;
+                    else if (roll < 0.045f) w.Feature[i] = F.Oak;
+                    else if (roll < 0.052f) w.Feature[i] = F.DeadTree;
+                    else if (roll < 0.057f) w.Feature[i] = rng.Chance(0.5f) ? F.Deer : F.Vulture;
                 }
                 else if (t == T.Shrubland)
                 {
