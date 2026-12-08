@@ -42,7 +42,7 @@ public static class T
     public static readonly byte Alpine      = Reg("alpine", "#b9bfc6", "#aeb6be", detail: "^", dc: 0.2f);
     public static readonly byte Scree       = Reg("scree", "#73736b", "#6a6a62", detail: "∙", dc: 0.2f);
     public static readonly byte Ash         = Reg("ash field", "#5c5750", "#544f48", detail: ".", dc: 0.15f);
-    public static readonly byte LavaRock    = Reg("lava rock", "#3c3330", "#443a36");
+    public static readonly byte LavaRock    = Reg("basalt", "#3c3330", "#443a36");
     public static readonly byte Lava        = Reg("lava", "#e8601e", "#f07828", detail: "≈", dc: 0.25f);
     public static readonly byte Tar         = Reg("tar pit", "#17150f", "#1d1a12", true);
     public static readonly byte Scorched    = Reg("scorched earth", "#4c3c30", "#44352a");
@@ -122,6 +122,7 @@ public static class F
     public static readonly ushort Driftwood  = Reg("driftwood", "─", "#9a8468");
 
     // ---- structure parts ----
+    public static readonly ushort AncientWall = Reg("cyclopean wall", "█", "#5a5666", big: true);
     public static readonly ushort WallStone  = Reg("stone wall", "█", "#7f7f84", big: true);
     public static readonly ushort WallWood   = Reg("timber wall", "█", "#6e5633", big: true);
     public static readonly ushort WallRuin   = Reg("crumbling wall", "▓", "#767068", big: true);

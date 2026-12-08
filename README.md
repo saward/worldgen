@@ -58,6 +58,17 @@ per seed) runs in stages:
     lights, deserts with buried ruins and nomad camps, tundra with hot springs.
     ~3,400 POIs per world.
 
+## The centerpiece
+
+Every world contains **the Tower of Yanel** exactly once: a cyclopean
+concentric ruin destroyed by the volcano that rose beneath it. Halls radiate
+from the vent in a gradient of fates — molten, basalt-choked (treasure visibly
+entombed), hollowed into inhabited galleries, or intact with their garrison's
+bones — inside a thousand-year ash apron with frozen flow arms, toppled
+colonnades, and roosting wyverns. Land or sea; at sea it rises on its own
+basalt island. Six named waypoints (gates, molten halls, galleries, archive,
+sanctum) appear in the POI list.
+
 ## API
 
 - `GET /api/info` — seed, legend (terrain colors, feature glyphs), POI list, region names

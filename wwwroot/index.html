@@ -237,8 +237,9 @@ function draw() {
   }
 }
 
-const MAJOR = new Set(['city','town','village','fishing village','volcano','feywood','blight','crystal','fungal','dragon lair','mountain pass','orc fort','ruined keep','ruined city','necromancer tower','monastery']);
+const MAJOR = new Set(['city','town','village','fishing village','volcano','feywood','blight','crystal','fungal','dragon lair','mountain pass','orc fort','ruined keep','ruined city','necromancer tower','monastery','ancient tower','yanel']);
 function markerColor(t) {
+  if (t === 'ancient tower' || t === 'yanel') return '#ff9a20';
   if (t === 'city') return '#ffd040';
   if (t === 'town') return '#ffb060';
   if (t === 'village' || t === 'fishing village') return '#d0c080';
